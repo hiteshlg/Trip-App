@@ -17,6 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700&family=Noto+Serif+Gujarati:wght@400;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./app.css" />
+  <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -27,8 +28,29 @@
           <img src="./icon-192.png" alt="Shala Pravas" />
         </div>
         <div>
-          <div class="brand-title" id="sidebar-brand-title">શાળા પ્રવાસ</div>
+          <div class="brand-title title-shimmer-dark" id="sidebar-brand-title">શાળા પ્રવાસ</div>
           <div class="brand-sub" id="sidebar-brand-sub">ઓફલાઈન શૈક્ષણિક પ્રવાસ વ્યવસ્થાપન</div>
+        </div>
+      </div>
+      <div class="header-road-strip sidebar-road" aria-hidden="true">
+        <div class="road-horizon"></div>
+        <div class="road-dashes"></div>
+        <div class="bus-carrier">
+          <div class="bus-bob"><svg class="mini-bus-svg" viewBox="0 0 54 20" width="38" height="14" aria-hidden="true">
+      <polygon points="44,12 54,9 54,16 44,15" fill="rgba(253, 224, 71, 0.45)" />
+      <rect x="3" y="4" width="40" height="12" rx="3.5" fill="#F59E0B" />
+      <path d="M7 4 H38 C40.5 4 42.5 5.4 43 7.5 H3.5 C4 5.4 5.2 4 7 4 Z" fill="#FCD34D" opacity="0.45" />
+      <rect x="6" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#E6F4F1" />
+      <rect x="15" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#E6F4F1" />
+      <rect x="24" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#E6F4F1" />
+      <path d="M33 6.2 H39.6 C40.8 6.2 41.6 7.1 41.9 8.4 L42.2 10.6 H33 Z" fill="#E6F4F1" />
+      <rect x="3" y="12.2" width="40" height="1.8" fill="#1E3A5F" />
+      <circle cx="42.4" cy="13.8" r="1.1" fill="#FEF08A" />
+      <circle cx="12" cy="16.4" r="3" fill="#0F172A" />
+      <circle cx="12" cy="16.4" r="1.2" fill="#E2E8F0" />
+      <circle cx="34" cy="16.4" r="3" fill="#0F172A" />
+      <circle cx="34" cy="16.4" r="1.2" fill="#E2E8F0" />
+    </svg></div>
         </div>
       </div>
 
@@ -44,7 +66,7 @@
       <header class="topbar">
         <div class="topbar-left">
           <img src="./icon-192.png" alt="" class="mobile-brand-icon" />
-          <h1 class="page-title" id="topbar-title">ડેશબોર્ડ</h1>
+          <h1 class="page-title title-shimmer-light" id="topbar-title">ડેશબોર્ડ</h1>
         </div>
 
         <div class="topbar-actions">
@@ -60,6 +82,27 @@
 
           <button type="button" class="icon-btn hidden" id="btn-lock-now" title="Lock App">🔒</button>
         </div>
+      <div class="header-road-strip topbar-road" aria-hidden="true">
+        <div class="road-horizon"></div>
+        <div class="road-dashes"></div>
+        <div class="bus-carrier">
+          <div class="bus-bob"><svg class="mini-bus-svg" viewBox="0 0 54 20" width="38" height="14" aria-hidden="true">
+      <polygon points="44,12 54,9 54,16 44,15" fill="rgba(245, 158, 11, 0.28)" />
+      <rect x="3" y="4" width="40" height="12" rx="3.5" fill="#F59E0B" />
+      <path d="M7 4 H38 C40.5 4 42.5 5.4 43 7.5 H3.5 C4 5.4 5.2 4 7 4 Z" fill="#D97706" opacity="0.45" />
+      <rect x="6" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#1E3A5F" />
+      <rect x="15" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#1E3A5F" />
+      <rect x="24" y="6.2" width="7.5" height="4.4" rx="1.2" fill="#1E3A5F" />
+      <path d="M33 6.2 H39.6 C40.8 6.2 41.6 7.1 41.9 8.4 L42.2 10.6 H33 Z" fill="#1E3A5F" />
+      <rect x="3" y="12.2" width="40" height="1.8" fill="#0F766E" />
+      <circle cx="42.4" cy="13.8" r="1.1" fill="#FEF08A" />
+      <circle cx="12" cy="16.4" r="3" fill="#1E293B" />
+      <circle cx="12" cy="16.4" r="1.2" fill="#CBD5E1" />
+      <circle cx="34" cy="16.4" r="3" fill="#1E293B" />
+      <circle cx="34" cy="16.4" r="1.2" fill="#CBD5E1" />
+    </svg></div>
+        </div>
+      </div>
       </header>
 
       <main class="main-content" id="app-main"></main>
@@ -109,15 +152,16 @@
 
   <script type="module">
     import { openDB, requestPersistentStorage } from './db.js';
-    import { state, on, loadInitialState, setActiveTab, setSettingsSubTab, setUiLanguage } from './state.js';
+    import { state, on, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setUiLanguage } from './state.js';
     import { t } from './i18n.js';
     import { escapeHtml, sha256Hex, summarizeVehicleDocs, openModal } from './utils.js';
     import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
+    import { renderRosterView, openStudentModal } from './roster.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
       { id: 'settings',  key: 'tab_settings',  icon: '🏫', ready: true },
-      { id: 'roster',    key: 'tab_roster',    icon: '🎒', ready: false },
+      { id: 'roster',    key: 'tab_roster',    icon: '🎒', ready: true },
       { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: false },
       { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: false },
       { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: false },
@@ -246,6 +290,10 @@
       const activeTeachers = state.teachers.filter((x) => x.active !== false);
       const maleCnt = activeTeachers.filter((x) => x.gender === 'M').length;
       const femaleCnt = activeTeachers.filter((x) => x.gender === 'F').length;
+      const totalStu = state.students.length;
+      const boyStu = state.students.filter((x) => x.gender !== 'F').length;
+      const girlStu = state.students.filter((x) => x.gender === 'F').length;
+      const photoStu = state.students.filter((x) => Boolean(x.photoDataUrl)).length;
 
       let expiredDocs = 0;
       let soonDocs = 0;
@@ -307,10 +355,10 @@
             </div>
           </div>
 
-          <div class="stat-card">
-            <div class="stat-label">${escapeHtml(t('dashSecurity'))}</div>
-            <div class="stat-value" style="font-size:19px;">${escapeHtml(state.meta.pinHash ? t('dashPinOn') : t('dashPinOff'))}</div>
-            <div class="stat-meta">${escapeHtml(state.meta.formalFont)}</div>
+          <div class="stat-card" style="cursor:pointer;" id="stat-card-students">
+            <div class="stat-label">${escapeHtml(t('dashStudents'))}</div>
+            <div class="stat-value">${totalStu}</div>
+            <div class="stat-meta">${totalStu === 0 ? escapeHtml(t('noStudentsShort')) : `${escapeHtml(t('boyShort'))}: ${boyStu} · ${escapeHtml(t('girlShort'))}: ${girlStu} · 📷 ${photoStu}`}</div>
           </div>
         </div>
 
@@ -321,8 +369,11 @@
             </div>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-primary btn-sm" id="qa-school">🏫 ${escapeHtml(t('dashAddSchool'))}</button>
-            <button type="button" class="btn btn-accent btn-sm" id="qa-teacher">👩‍🏫 ${escapeHtml(t('dashAddTeacher'))}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="qa-student">🎒 ${escapeHtml(t('dashAddStudent'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" id="qa-import">📥 ${escapeHtml(t('dashImportStudents'))}</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="qa-trip-tick">✅ ${escapeHtml(t('dashTripSelection'))}</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="qa-school">🏫 ${escapeHtml(t('dashAddSchool'))}</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="qa-teacher">👩‍🏫 ${escapeHtml(t('dashAddTeacher'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" id="qa-vehicle">🚌 ${escapeHtml(t('dashAddVehicle'))}</button>
           </div>
         </div>
@@ -365,6 +416,23 @@
         setActiveTab('settings');
         setTimeout(() => openVehicleModal(), 30);
       });
+      container.querySelector('#stat-card-students')?.addEventListener('click', () => {
+        setRosterSubTab('list');
+        setActiveTab('roster');
+      });
+      container.querySelector('#qa-student')?.addEventListener('click', () => {
+        setRosterSubTab('list');
+        setActiveTab('roster');
+        setTimeout(() => openStudentModal(), 40);
+      });
+      container.querySelector('#qa-import')?.addEventListener('click', () => {
+        setRosterSubTab('import');
+        setActiveTab('roster');
+      });
+      container.querySelector('#qa-trip-tick')?.addEventListener('click', () => {
+        setRosterSubTab('trip');
+        setActiveTab('roster');
+      });
     }
 
     function renderPlaceholder(container, tabDef) {
@@ -404,6 +472,8 @@
         renderDashboard(main);
       } else if (state.activeTab === 'settings') {
         await renderSettingsView(main);
+      } else if (state.activeTab === 'roster') {
+        await renderRosterView(main);
       } else {
         const tabDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
         renderPlaceholder(main, tabDef);
@@ -473,6 +543,7 @@
 
     on('nav:changed', renderCurrentView);
     on('settings:subtab', renderCurrentView);
+    on('roster:subtab', renderCurrentView);
     on('lang:changed', renderCurrentView);
     on('state:changed', renderCurrentView);
     on('footer:update', updateChrome);

@@ -1,6 +1,7 @@
 /* Shala Pravas PWA — Offline-First Service Worker */
-const CACHE_VERSION = 'shala-pravas-v1.0.1';
+const CACHE_VERSION = 'shala-pravas-v1.1.0';
 const FONT_CACHE = 'shala-pravas-fonts-v1';
+const VENDOR_CACHE = 'shala-pravas-vendor-v1';
 
 const CORE_ASSETS = [
   './',
@@ -12,9 +13,16 @@ const CORE_ASSETS = [
   './i18n.js',
   './utils.js',
   './settings.js',
+  './roster.js',
   './icon-192.png',
   './icon-512.png',
   './icon.svg'
+];
+
+const VENDOR_ORIGINS = [
+  'https://cdn.sheetjs.com',
+  'https://cdnjs.cloudflare.com',
+  'https://cdn.jsdelivr.net'
 ];
 
 self.addEventListener('install', (event) => {
@@ -30,7 +38,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((key) => key !== CACHE_VERSION && key !== FONT_CACHE)
+          .filter((key) => key !== CACHE_VERSION && key !== FONT_CACHE && key !== VENDOR_CACHE)
           .map((key) => caches.delete(key))
       )
     ).then(() => self.clients.claim())
@@ -49,7 +57,6 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Cache-first for Google Fonts so Gujarati renders offline
   if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
     event.respondWith(
       caches.open(FONT_CACHE).then(async (cache) => {
@@ -69,7 +76,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin assets: network-first with cache fallback
+  if (VENDOR_ORIGINS.includes(url.origin)) {
+    event.respondWith(
+      caches.open(VENDOR_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const fresh = await fetch(req);
+          if (fresh && (fresh.ok || fresh.type === 'opaque')) {
+            cache.put(req, fresh.clone());
+          }
+          return fresh;
+        } catch {
+          return cached || Response.error();
+        }
+      })
+    );
+    return;
+  }
+
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)

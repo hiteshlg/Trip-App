@@ -15,8 +15,18 @@ export function uid(prefix = 'id') {
   return `${prefix}_${Date.now().toString(36)}_${rand}`;
 }
 
+const GU_DIGITS = ['૦', '૧', '૨', '૩', '૪', '૫', '૬', '૭', '૮', '૯'];
+
+export function toGuDigits(val) {
+  return String(val ?? '').replace(/\d/g, (d) => GU_DIGITS[Number(d)]);
+}
+
+export function fromGuDigits(val) {
+  return String(val ?? '').replace(/[૦-૯]/g, (ch) => String(GU_DIGITS.indexOf(ch)));
+}
+
 export function cleanMobile(val) {
-  return String(val || '').replace(/\D/g, '').slice(-10);
+  return fromGuDigits(val || '').replace(/\D/g, '').slice(-10);
 }
 
 export function isValidMobile(val) {
@@ -37,13 +47,143 @@ export function formatDateIN(isoDate) {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
-const GU_DIGITS = ['૦', '૧', '૨', '૩', '૪', '૫', '૬', '૭', '૮', '૯'];
-export function toGuDigits(val) {
-  return String(val ?? '').replace(/\d/g, (d) => GU_DIGITS[Number(d)]);
+export function formatINR(amount) {
+  const num = Number(amount) || 0;
+  return `₹${num.toLocaleString('en-IN')}`;
 }
 
-// Vehicle document expiry status helper
-// Returns: 'missing' | 'expired' | 'soon' | 'valid'
+export function getInitials(name) {
+  const clean = String(name || '').trim();
+  if (!clean) return '?';
+  const parts = clean.split(/\s+/).filter(Boolean);
+  const first = Array.from(parts[0])[0] || '';
+  const second = parts.length > 1 ? (Array.from(parts[parts.length - 1])[0] || '') : '';
+  return (first + second).toUpperCase();
+}
+
+export function normalizeStd(val) {
+  const s = fromGuDigits(String(val ?? '').trim())
+    .replace(/^(std\.?|standard|class|ધોરણ|ધો\.?)\s*/i, '')
+    .trim();
+  return s;
+}
+
+export function normalizeGender(val) {
+  const s = String(val ?? '').trim().toLowerCase();
+  if (!s) return 'M';
+  if (
+    s === 'f' || s === 'female' || s === 'girl' || s === 'girls' || s === 'g' ||
+    s.includes('કન્યા') || s.includes('છોકરી') || s.includes('સ્ત્રી') || s.includes('બહેન')
+  ) {
+    return 'F';
+  }
+  return 'M';
+}
+
+export function normalizeBloodGroup(val) {
+  const s = String(val ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  const allowed = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
+  return allowed.includes(s) ? s : '';
+}
+
+export function parseFlexibleDate(val) {
+  if (val === null || val === undefined || val === '') return '';
+
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  if (typeof val === 'number' && val > 20000 && val < 60000) {
+    const utcDays = Math.floor(val - 25569);
+    const dt = new Date(utcDays * 86400 * 1000);
+    if (!Number.isNaN(dt.getTime())) {
+      const y = dt.getUTCFullYear();
+      const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+      const d = String(dt.getUTCDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+  }
+
+  const raw = fromGuDigits(String(val).trim());
+  if (!raw) return '';
+
+  if (/^\d{5}$/.test(raw)) {
+    return parseFlexibleDate(Number(raw));
+  }
+
+  let m = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) {
+    const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  m = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+  if (m) {
+    let d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    if (y < 100) y += y >= 40 ? 1900 : 2000;
+    if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+      return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    }
+  }
+
+  return '';
+}
+
+export function parseDelimitedText(text) {
+  const clean = String(text || '').replace(/
+/g, '
+').replace(//g, '
+').trim();
+  if (!clean) return [];
+
+  const firstLine = clean.split('
+')[0] || '';
+  const delimiter = firstLine.includes('	') ? '	' : ',';
+
+  const rows = [];
+  let row = [];
+  let cell = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < clean.length; i++) {
+    const ch = clean[i];
+    const next = clean[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === delimiter) {
+      row.push(cell.trim());
+      cell = '';
+    } else if (ch === '
+') {
+      row.push(cell.trim());
+      if (row.some((c) => c !== '')) rows.push(row);
+      row = [];
+      cell = '';
+    } else {
+      cell += ch;
+    }
+  }
+  row.push(cell.trim());
+  if (row.some((c) => c !== '')) rows.push(row);
+
+  return rows;
+}
+
 export function getDocExpiryStatus(isoDate, referenceIso = null) {
   if (!isoDate) return { status: 'missing', daysLeft: null };
   const ref = referenceIso ? new Date(`${referenceIso}T00:00:00`) : new Date();
@@ -58,10 +198,7 @@ export function getDocExpiryStatus(isoDate, referenceIso = null) {
 
 export function summarizeVehicleDocs(docs = {}, referenceIso = null) {
   const keys = ['rcExpiry', 'insExpiry', 'fitnessExpiry', 'permitExpiry', 'pucExpiry'];
-  let expired = 0;
-  let soon = 0;
-  let valid = 0;
-  let missing = 0;
+  let expired = 0, soon = 0, valid = 0, missing = 0;
   for (const k of keys) {
     const { status } = getDocExpiryStatus(docs[k], referenceIso);
     if (status === 'expired') expired++;
@@ -72,7 +209,6 @@ export function summarizeVehicleDocs(docs = {}, referenceIso = null) {
   return { expired, soon, valid, missing };
 }
 
-// SHA-256 helper with subtle-crypto + pure-JS fallback (works on non-HTTPS local preview too)
 export async function sha256Hex(text) {
   const input = `sp_salt_v1::${text}`;
   if (window.crypto && window.crypto.subtle) {
@@ -141,35 +277,75 @@ function fallbackSha256(ascii) {
   return result;
 }
 
-// Client-side image resizer & compressor (for logo & future student photos)
-export function compressImageToDataUrl(file, { maxWidth = 300, maxHeight = 300, mimeType = 'image/png', quality = 0.85 } = {}) {
+export function loadImageElement(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error('Image decode failed'));
+    img.onload = () => resolve(img);
+    img.src = src;
+  });
+}
+
+export function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onerror = () => reject(new Error('File read failed'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Image decode failed'));
-      img.onload = () => {
-        let { width, height } = img;
-        const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.clearRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL(mimeType, quality));
-      };
-      img.src = reader.result;
-    };
+    reader.onload = () => resolve(reader.result);
     reader.readAsDataURL(file);
   });
 }
 
-// Download helper
+export async function compressImageToDataUrl(file, { maxWidth = 300, maxHeight = 300, mimeType = 'image/png', quality = 0.85 } = {}) {
+  const src = await readFileAsDataUrl(file);
+  const img = await loadImageElement(src);
+  let { width, height } = img;
+  const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+  width = Math.round(width * ratio);
+  height = Math.round(height * ratio);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, width, height);
+  ctx.drawImage(img, 0, 0, width, height);
+  return canvas.toDataURL(mimeType, quality);
+}
+
+export function renderSquareCropFromImage(img, { size = 240, quality = 0.78, rotateDeg = 0, zoom = 1 } = {}) {
+  const rad = ((rotateDeg % 360) * Math.PI) / 180;
+  const swap = Math.abs(rotateDeg % 180) === 90;
+  const effW = swap ? img.height : img.width;
+  const effH = swap ? img.width : img.height;
+
+  const baseScale = Math.max(size / effW, size / effH);
+  const finalScale = baseScale * Math.max(1, Number(zoom) || 1);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(0, 0, size, size);
+  ctx.save();
+  ctx.translate(size / 2, size / 2);
+  ctx.rotate(rad);
+  ctx.scale(finalScale, finalScale);
+  ctx.drawImage(img, -img.width / 2, -img.height / 2);
+  ctx.restore();
+
+  const dataUrl = canvas.toDataURL('image/jpeg', quality);
+  const approxBytes = Math.round((dataUrl.length - 'data:image/jpeg;base64,'.length) * 0.75);
+  return { dataUrl, approxBytes };
+}
+
+export async function compressStudentPhotoFile(file, opts = {}) {
+  const src = await readFileAsDataUrl(file);
+  const img = await loadImageElement(src);
+  return renderSquareCropFromImage(img, opts);
+}
+
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -183,7 +359,6 @@ export function downloadBlob(blob, filename) {
   }, 500);
 }
 
-// Toast notifications
 export function showToast(message, type = 'info', duration = 3000) {
   const stack = document.getElementById('toast-stack');
   if (!stack) return;
@@ -198,13 +373,12 @@ export function showToast(message, type = 'info', duration = 3000) {
   }, duration);
 }
 
-// Reusable Modal Host
-export function openModal({ title, bodyHtml, footerHtml = '', onMount = null }) {
+export function openModal({ title, bodyHtml, footerHtml = '', wide = false, onMount = null }) {
   const host = document.getElementById('modal-host');
   if (!host) return;
   host.innerHTML = `
     <div class="modal-backdrop" id="active-modal-backdrop" role="dialog" aria-modal="true">
-      <div class="modal-dialog">
+      <div class="modal-dialog ${wide ? 'modal-wide' : ''}">
         <div class="modal-header">
           <h3 class="modal-title">${escapeHtml(title)}</h3>
           <button type="button" class="icon-btn" id="modal-close-x" aria-label="Close">✕</button>

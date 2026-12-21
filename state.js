@@ -1,6 +1,6 @@
 /* Shala Pravas PWA — Reactive App State & Event Bus */
 
-import { getAllMeta, dbGetAll, setMeta } from './db.js';
+import { getAllMeta, dbGetAll, dbGetAllByIndex, setMeta } from './db.js';
 
 const listeners = new Map();
 
@@ -8,6 +8,7 @@ export const state = {
   initialized: false,
   activeTab: 'dashboard',
   settingsSubTab: 'school',
+  rosterSubTab: 'list',
   unlocked: true,
   online: navigator.onLine,
   swReady: false,
@@ -15,7 +16,8 @@ export const state = {
   teachers: [],
   vehicles: [],
   students: [],
-  trips: []
+  trips: [],
+  tripParticipants: []
 };
 
 export function on(eventName, handler) {
@@ -36,6 +38,37 @@ export function emit(eventName, detail) {
   }
 }
 
+export function sortStudents(list) {
+  return [...list].sort((a, b) => {
+    const stdA = String(a.std || '');
+    const stdB = String(b.std || '');
+    const stdCmp = stdA.localeCompare(stdB, 'en', { numeric: true, sensitivity: 'base' });
+    if (stdCmp !== 0) return stdCmp;
+
+    const divCmp = String(a.div || '').localeCompare(String(b.div || ''), 'en', { numeric: true, sensitivity: 'base' });
+    if (divCmp !== 0) return divCmp;
+
+    const rollCmp = String(a.rollOrGr || '').localeCompare(String(b.rollOrGr || ''), 'en', { numeric: true, sensitivity: 'base' });
+    if (rollCmp !== 0) return rollCmp;
+
+    return String(a.name || '').localeCompare(String(b.name || ''), 'gu');
+  });
+}
+
+export function sortTrips(list) {
+  return [...list].sort((a, b) => {
+    const da = b.startDate || b.createdAt || '';
+    const db = a.startDate || a.createdAt || '';
+    return da.localeCompare(db);
+  });
+}
+
+export function getActiveTrip() {
+  const id = state.meta?.activeTripId;
+  if (!id) return null;
+  return state.trips.find((tr) => tr.id === id) || null;
+}
+
 export async function loadInitialState() {
   const [meta, teachers, vehicles, students, trips] = await Promise.all([
     getAllMeta(),
@@ -48,8 +81,21 @@ export async function loadInitialState() {
   state.meta = meta;
   state.teachers = teachers.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'gu'));
   state.vehicles = vehicles.sort((a, b) => (a.label || '').localeCompare(b.label || '', 'gu'));
-  state.students = students;
-  state.trips = trips;
+  state.students = sortStudents(students);
+  state.trips = sortTrips(trips);
+
+  if (state.meta.activeTripId && !state.trips.some((x) => x.id === state.meta.activeTripId)) {
+    state.meta.activeTripId = state.trips[0]?.id || '';
+    await setMeta('activeTripId', state.meta.activeTripId);
+  } else if (!state.meta.activeTripId && state.trips.length > 0) {
+    state.meta.activeTripId = state.trips[0].id;
+    await setMeta('activeTripId', state.meta.activeTripId);
+  }
+
+  state.tripParticipants = state.meta.activeTripId
+    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
+    : [];
+
   state.unlocked = !meta.pinHash;
   state.initialized = true;
 
@@ -69,6 +115,41 @@ export async function refreshMasterLists() {
   emit('state:changed', { scope: 'master' });
 }
 
+export async function refreshStudents() {
+  const students = await dbGetAll('students');
+  state.students = sortStudents(students);
+  emit('state:changed', { scope: 'students' });
+}
+
+export async function refreshTrips() {
+  const trips = await dbGetAll('trips');
+  state.trips = sortTrips(trips);
+  if (state.meta.activeTripId && !state.trips.some((x) => x.id === state.meta.activeTripId)) {
+    state.meta.activeTripId = state.trips[0]?.id || '';
+    await setMeta('activeTripId', state.meta.activeTripId);
+  }
+  state.tripParticipants = state.meta.activeTripId
+    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
+    : [];
+  emit('state:changed', { scope: 'trips' });
+}
+
+export async function refreshTripParticipants(tripId = state.meta?.activeTripId) {
+  state.tripParticipants = tripId
+    ? await dbGetAllByIndex('tripParticipants', 'tripId', tripId)
+    : [];
+  emit('participants:changed', state.tripParticipants);
+}
+
+export async function setActiveTrip(tripId) {
+  state.meta.activeTripId = tripId || '';
+  await setMeta('activeTripId', state.meta.activeTripId);
+  state.tripParticipants = state.meta.activeTripId
+    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
+    : [];
+  emit('state:changed', { scope: 'activeTrip' });
+}
+
 export function setActiveTab(tabId) {
   if (state.activeTab === tabId) return;
   state.activeTab = tabId;
@@ -78,6 +159,11 @@ export function setActiveTab(tabId) {
 export function setSettingsSubTab(subId) {
   state.settingsSubTab = subId;
   emit('settings:subtab', subId);
+}
+
+export function setRosterSubTab(subId) {
+  state.rosterSubTab = subId;
+  emit('roster:subtab', subId);
 }
 
 export async function setUiLanguage(lang) {

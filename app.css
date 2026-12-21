@@ -1286,6 +1286,439 @@ button {
   .hero-card { padding: 18px 16px; }
 }
 
+
+/* ==================== SOOTHING HEADER BUS & ROAD ANIMATION ==================== */
+@keyframes busGlide {
+  0% {
+    transform: translateX(-44px);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes busSuspension {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-0.9px);
+  }
+}
+
+@keyframes roadDashScroll {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -32px 0;
+  }
+}
+
+@keyframes titleSheen {
+  0% { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+.topbar {
+  height: auto;
+  min-height: 68px;
+  padding-top: 8px;
+  padding-bottom: 18px;
+  overflow: hidden;
+}
+
+.sidebar-brand {
+  border-bottom: none;
+  padding-bottom: 10px;
+}
+
+.header-road-strip {
+  position: relative;
+  width: 100%;
+  height: 16px;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 7%, #000000 93%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 7%, #000000 93%, transparent 100%);
+}
+
+.topbar-road {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 16px;
+  background: linear-gradient(180deg, rgba(240, 244, 248, 0) 0%, rgba(233, 239, 247, 0.8) 100%);
+}
+
+.sidebar-road {
+  height: 18px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(180deg, rgba(15, 118, 110, 0) 0%, rgba(15, 118, 110, 0.25) 100%);
+}
+
+.road-horizon {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 2px;
+}
+
+.topbar-road .road-horizon {
+  background-color: #CBD5E1;
+}
+
+.sidebar-road .road-horizon {
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.road-dashes {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 2px;
+  background-size: 32px 2px;
+  animation: roadDashScroll 1.6s linear infinite;
+}
+
+.topbar-road .road-dashes {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #0F766E 0px,
+    #0F766E 10px,
+    transparent 10px,
+    transparent 32px
+  );
+  opacity: 0.45;
+}
+
+.sidebar-road .road-dashes {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #99F6E4 0px,
+    #99F6E4 9px,
+    transparent 9px,
+    transparent 32px
+  );
+  opacity: 0.55;
+}
+
+.bus-carrier {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  width: 100%;
+  will-change: transform;
+}
+
+.topbar-road .bus-carrier {
+  animation: busGlide 15s linear infinite;
+}
+
+.sidebar-road .bus-carrier {
+  animation: busGlide 8.5s linear infinite;
+}
+
+.bus-bob {
+  display: inline-block;
+  will-change: transform;
+  animation: busSuspension 0.75s ease-in-out infinite;
+}
+
+.mini-bus-svg {
+  display: block;
+  filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.16));
+}
+
+/* Subtle calm sheen on app header titles */
+.title-shimmer-light {
+  background: linear-gradient(90deg, #1E3A5F 0%, #1E3A5F 38%, #0F766E 50%, #1E3A5F 62%, #1E3A5F 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding: 2px 0;
+  line-height: 1.4;
+  animation: titleSheen 9s linear infinite;
+}
+
+.title-shimmer-dark {
+  background: linear-gradient(90deg, #FFFFFF 0%, #FFFFFF 40%, #99F6E4 50%, #FFFFFF 60%, #FFFFFF 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding: 2px 0;
+  line-height: 1.4;
+  animation: titleSheen 9s linear infinite;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    min-height: 66px;
+    padding-top: 7px;
+    padding-bottom: 17px;
+  }
+  .topbar-road .bus-carrier {
+    animation-duration: 11.5s;
+  }
+}
+
+
+/* ==================== STUDENT ROSTER, PHOTOS, TABLES & TRACKER ==================== */
+.modal-dialog.modal-wide {
+  max-width: 760px;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, minmax(110px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.student-card {
+  align-items: center;
+}
+
+.student-card-left {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  flex: 1;
+  min-width: 220px;
+}
+
+.student-avatar {
+  width: 50px;
+  height: 50px;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-strong);
+  padding: 0;
+  flex-shrink: 0;
+  overflow: hidden;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 700;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.student-avatar:hover {
+  transform: scale(1.05);
+  box-shadow: var(--shadow-sm);
+}
+
+.student-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.student-avatar.avatar-boy {
+  background-color: #E9EFF7;
+  color: #1E3A5F;
+}
+
+.student-avatar.avatar-girl {
+  background-color: #E6F4F1;
+  color: #0F766E;
+}
+
+.avatar-cam-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 1px;
+  font-size: 10px;
+  line-height: 1;
+  background-color: rgba(255, 255, 255, 0.9);
+  border-radius: 4px;
+  padding: 1px 2px;
+}
+
+.phone-link {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.phone-link:hover {
+  text-decoration: underline;
+}
+
+.medical-pill {
+  background-color: var(--warning-bg);
+  color: var(--warning);
+  padding: 1px 8px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.photo-crop-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-alt);
+}
+
+.photo-preview-box {
+  width: 92px;
+  height: 92px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong);
+  background-color: #FFFFFF;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 24px;
+  color: var(--text-light);
+}
+
+.photo-preview-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background-color: #FFFFFF;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.data-table th,
+.data-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-table th {
+  background-color: var(--surface-alt);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 12.5px;
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grid-edit-table td {
+  padding: 5px 6px;
+}
+
+.grid-input {
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 13.5px;
+  background-color: #FFFFFF;
+  color: var(--text);
+}
+
+.grid-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.14);
+}
+
+.tracker-card.is-attending {
+  border-color: #B4C8E0;
+  background-color: #FBFDFF;
+}
+
+.tracker-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+.pill-toggle {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--surface-alt);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.1s ease, border-color 0.16s ease;
+}
+
+.pill-toggle:active {
+  transform: scale(0.95);
+}
+
+.pill-toggle.on-primary {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+
+.pill-toggle.on-success {
+  background-color: var(--success-bg);
+  border-color: #9EE0B4;
+  color: var(--success);
+}
+
+.pill-toggle.on-warn {
+  background-color: var(--warning-bg);
+  border-color: #F4D299;
+  color: var(--warning);
+}
+
+.pill-toggle.on-accent {
+  background-color: var(--accent-soft);
+  border-color: #99D5CE;
+  color: var(--accent);
+}
+
+@media (max-width: 900px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-bar > input[type="search"] {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .tracker-pills {
+    width: 100%;
+    padding-top: 6px;
+    border-top: 1px dashed var(--border);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
