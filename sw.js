@@ -1,5 +1,5 @@
 /* Shala Pravas PWA — Offline-First Service Worker (Complete v1.5.0) */
-const CACHE_VERSION = 'shala-pravas-v1.5.0';
+const CACHE_VERSION = 'shala-pravas-v1.6.0';
 const FONT_CACHE = 'shala-pravas-fonts-v1';
 const VENDOR_CACHE = 'shala-pravas-vendor-v1';
 
@@ -22,6 +22,7 @@ const CORE_ASSETS = [
   './id-qr.js',
   './whatsapp.js',
   './accounts.js',
+  './cloud.js',
   './icon-192.png',
   './icon-512.png',
   './icon.svg'

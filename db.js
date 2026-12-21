@@ -145,18 +145,57 @@ function runTx(storeName, mode, operation) {
   }));
 }
 
+const dbChangeListeners = new Set();
+
+export function onDbChange(handler) {
+  dbChangeListeners.add(handler);
+  return () => dbChangeListeners.delete(handler);
+}
+
+function notifyDbChange(detail) {
+  for (const fn of dbChangeListeners) {
+    try { fn(detail); } catch (err) { console.error('[db] change hook error:', err); }
+  }
+}
+
+export function keyToString(store, key) {
+  if (Array.isArray(key)) return `${key[0] || ''}::${key[1] || ''}`;
+  return String(key || '');
+}
+
 export const dbGet = (store, key) => runTx(store, 'readonly', (s) => s.get(key));
 export const dbGetAll = (store) => runTx(store, 'readonly', (s) => s.getAll());
-export const dbPut = (store, value) => runTx(store, 'readwrite', (s) => s.put(value));
-export const dbDelete = (store, key) => runTx(store, 'readwrite', (s) => s.delete(key));
 export const dbClear = (store) => runTx(store, 'readwrite', (s) => s.clear());
 export const dbCount = (store) => runTx(store, 'readonly', (s) => s.count());
+
+export async function dbPut(store, value, { silent = false } = {}) {
+  const res = await runTx(store, 'readwrite', (s) => s.put(value));
+  if (!silent) {
+    notifyDbChange({ op: 'put', store, key: recordKey(store, value), value });
+  }
+  return res;
+}
+
+export async function dbDelete(store, key, { silent = false } = {}) {
+  const res = await runTx(store, 'readwrite', (s) => s.delete(key));
+  if (!silent) {
+    notifyDbChange({ op: 'delete', store, key: keyToString(store, key) });
+  }
+  return res;
+}
+
+export async function clearAllLocalData() {
+  for (const store of STORES) {
+    await dbClear(store);
+  }
+}
 
 export function dbGetAllByIndex(store, indexName, query) {
   return runTx(store, 'readonly', (s) => s.index(indexName).getAll(query));
 }
 
 export async function getMeta(key) {
+  if (key === 'creditLine') return DEFAULT_META.creditLine;
   const row = await dbGet('meta', key);
   if (row && row.value !== undefined) {
     if (key === 'schoolProfile') {
@@ -169,6 +208,7 @@ export async function getMeta(key) {
 }
 
 export async function setMeta(key, value) {
+  if (key === 'creditLine') return DEFAULT_META.creditLine;
   await dbPut('meta', { key, value, updatedAt: new Date().toISOString() });
   return value;
 }
@@ -182,10 +222,11 @@ export async function getAllMeta() {
   for (const r of rows) {
     if (r.key === 'schoolProfile' && r.value) {
       map.schoolProfile = { ...DEFAULT_META.schoolProfile, ...r.value };
-    } else {
+    } else if (r.key !== 'creditLine') {
       map[r.key] = r.value;
     }
   }
+  map.creditLine = DEFAULT_META.creditLine;
   return map;
 }
 
@@ -282,7 +323,7 @@ function deserializeRecord(store, rec) {
   return copy;
 }
 
-function recordKey(store, rec) {
+export function recordKey(store, rec) {
   if (!rec) return '';
   if (store === 'meta') return String(rec.key || '');
   if (store === 'tripParticipants') return `${rec.tripId || ''}::${rec.studentId || ''}`;
@@ -290,7 +331,7 @@ function recordKey(store, rec) {
   return String(rec.id || '');
 }
 
-function recordTimestamp(rec) {
+export function recordTimestamp(rec) {
   return String(rec?.updatedAt || rec?.scannedAt || rec?.createdAt || '');
 }
 
@@ -337,6 +378,7 @@ export async function analyzeBackupSmartMerge(payload) {
       const k = recordKey(store, item);
       if (!k) continue;
       // Preserve local PIN hash unless local has none
+      if (store === 'meta' && k === 'creditLine') { keepLocal++; continue; }
       if (store === 'meta' && k === 'pinHash' && localMap.has(k) && localMap.get(k)?.value) {
         keepLocal++;
         continue;
@@ -374,6 +416,7 @@ export async function importDatabaseJSON(payload, { mode = 'merge' } = {}) {
     if (mode === 'replace') {
       await dbClear(store);
       for (const raw of incoming) {
+        if (store === 'meta' && raw?.key === 'creditLine') continue;
         await dbPut(store, deserializeRecord(store, raw));
         applied++;
       }
@@ -384,6 +427,7 @@ export async function importDatabaseJSON(payload, { mode = 'merge' } = {}) {
       for (const raw of incoming) {
         const k = recordKey(store, raw);
         if (!k) continue;
+        if (store === 'meta' && k === 'creditLine') continue;
         if (store === 'meta' && k === 'pinHash' && localMap.has(k) && localMap.get(k)?.value) {
           continue;
         }

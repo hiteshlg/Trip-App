@@ -12,6 +12,7 @@ import {
   importDatabaseJSON
 } from './db.js';
 import { state, loadInitialState, refreshMasterLists, setSettingsSubTab, emit } from './state.js';
+import { cloudState, syncNow, pushAllLocalToCloud, logoutSchool, changeSchoolPassword } from './cloud.js';
 import { t } from './i18n.js';
 import {
   escapeHtml,
@@ -756,7 +757,51 @@ async function renderPrefsTab(panel) {
   const hasPin = Boolean(m.pinHash);
   const pct = storage.quota > 0 ? Math.min(100, Math.round((storage.usage / storage.quota) * 100)) : 0;
 
+  const cu = cloudState.user;
+  const syncBadgeClass = cloudState.syncStatus === 'synced'
+    ? 'badge-success'
+    : cloudState.syncStatus === 'error'
+      ? 'badge-danger'
+      : 'badge-warning';
+  const syncBadgeText = cloudState.syncStatus === 'syncing'
+    ? t('cloudSyncing')
+    : cloudState.pendingCount > 0
+      ? `${t('cloudPending')} (${cloudState.pendingCount})`
+      : cloudState.syncStatus === 'offline'
+        ? t('offline')
+        : t('cloudSynced');
+  const lastSyncStr = cloudState.lastSyncedAt
+    ? new Date(cloudState.lastSyncedAt).toLocaleString('en-IN', { dateStyle: 'short', timeStyle: 'short' })
+    : '—';
+
   panel.innerHTML = `
+    <div class="card" style="border-left:4px solid #1E3A5F;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">☁️ ${escapeHtml(t('cloudAccountTitle'))}</h2>
+          <p class="card-subtitle">${escapeHtml(t('cloudAccountSub'))}</p>
+        </div>
+        ${cu ? `<span class="badge ${syncBadgeClass}">☁️ ${escapeHtml(syncBadgeText)}</span>` : `<span class="badge badge-warning">${escapeHtml(t('cloudGuestStatus'))}</span>`}
+      </div>
+
+      ${cu ? `
+        <div class="btn-row" style="margin-bottom:14px;">
+          <span class="badge badge-primary">🏫 ${escapeHtml(t('cloudLoggedInAs'))}: ${escapeHtml(cu.diseCode)}</span>
+          ${cu.mobile ? `<span class="badge badge-neutral">📞 ${escapeHtml(t('cloudRegMobile'))}: ${escapeHtml(cu.mobile)}</span>` : ''}
+          <span class="badge badge-neutral">🕒 ${escapeHtml(t('cloudLastSyncLabel'))}: ${escapeHtml(lastSyncStr)}</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-cloud-sync">🔄 ${escapeHtml(t('cloudSyncNowBtn'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-cloud-chpass">🔑 ${escapeHtml(t('cloudChangePassBtn'))}</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btn-cloud-logout">🚪 ${escapeHtml(t('cloudLogoutBtn'))}</button>
+        </div>
+      ` : `
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-cloud-open-auth">🏫 ${escapeHtml(t('cloudSignInPromptBtn'))}</button>
+        </div>
+      `}
+    </div>
+
     <div class="card">
       <div class="card-header">
         <div>
@@ -801,11 +846,6 @@ async function renderPrefsTab(panel) {
             </div>
             <input type="checkbox" id="pf-hide-parent" ${m.showParentPhoneOnId ? '' : 'checked'} />
           </label>
-        </div>
-
-        <div class="form-group full">
-          <label class="form-label" for="pf-credit">${escapeHtml(t('creditLineLabel'))}</label>
-          <input id="pf-credit" class="input" type="text" value="${escapeHtml(m.creditLine || '')}" />
         </div>
 
         <div class="form-group full">
@@ -881,6 +921,77 @@ async function renderPrefsTab(panel) {
     </div>
   `;
 
+  panel.querySelector('#btn-cloud-open-auth')?.addEventListener('click', () => {
+    emit('cloud:open-auth', { tab: 'login' });
+  });
+
+  panel.querySelector('#btn-cloud-sync')?.addEventListener('click', async () => {
+    try {
+      await syncNow({ fullPull: false });
+      showToast(t('cloudSyncDone'), 'success');
+      renderPrefsTab(panel);
+    } catch {
+      showToast(t('cloudSyncErr'), 'danger');
+    }
+  });
+
+  panel.querySelector('#btn-cloud-chpass')?.addEventListener('click', () => {
+    openModal({
+      title: t('cloudChangePassBtn'),
+      bodyHtml: `
+        <div class="form-grid">
+          <div class="form-group full">
+            <label class="form-label" for="cp-new">${escapeHtml(t('cloudNewPassLabel'))}</label>
+            <input id="cp-new" class="input" type="password" minlength="6" autocomplete="new-password" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label" for="cp-conf">${escapeHtml(t('authPassConfirmLabel'))}</label>
+            <input id="cp-conf" class="input" type="password" minlength="6" autocomplete="new-password" />
+          </div>
+        </div>
+      `,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" id="cp-cancel">${escapeHtml(t('cancel'))}</button>
+        <button type="button" class="btn btn-primary" id="cp-save">${escapeHtml(t('save'))}</button>
+      `,
+      onMount: (host, close) => {
+        host.querySelector('#cp-cancel').addEventListener('click', close);
+        host.querySelector('#cp-save').addEventListener('click', async () => {
+          const p1 = host.querySelector('#cp-new').value;
+          const p2 = host.querySelector('#cp-conf').value;
+          if (!p1 || p1.length < 6) {
+            showToast(t('authPassLenErr'), 'warning');
+            return;
+          }
+          if (p1 !== p2) {
+            showToast(t('authPassMatchErr'), 'warning');
+            return;
+          }
+          try {
+            await changeSchoolPassword(p1);
+            close();
+            showToast(t('cloudPassChangedOk'), 'success');
+          } catch (err) {
+            showToast(err.message === 'OFFLINE' ? t('authOfflineLoginErr') : t('cloudSyncErr'), 'danger');
+          }
+        });
+      }
+    });
+  });
+
+  panel.querySelector('#btn-cloud-logout')?.addEventListener('click', async () => {
+    const ok = await confirmDialog({
+      title: t('cloudLogoutBtn'),
+      message: t('cloudLogoutConfirm'),
+      confirmLabel: t('cloudLogoutBtn'),
+      cancelLabel: t('cancel')
+    });
+    if (!ok) return;
+    await logoutSchool();
+    showToast(t('authLogoutOk'), 'info', 3600);
+    emit('cloud:open-auth', { tab: 'login' });
+  });
+
   panel.querySelector('#pf-font').addEventListener('change', (e) => {
     panel.querySelector('#pf-font-preview').classList.toggle('formal-serif', e.target.value === 'Noto Serif Gujarati');
   });
@@ -891,14 +1002,11 @@ async function renderPrefsTab(panel) {
     const ratioPerTeacher = Math.min(50, Math.max(5, Number(panel.querySelector('#pf-ratio').value) || 15));
     const idCardMode = panel.querySelector('#pf-idmode').value === 'duplex-8' ? 'duplex-8' : 'fold-4';
     const showParentPhoneOnId = !panel.querySelector('#pf-hide-parent').checked;
-    const creditLine = panel.querySelector('#pf-credit').value.trim();
-
     await Promise.all([
       setMeta('formalFont', formalFont),
       setMeta('ratioPerTeacher', ratioPerTeacher),
       setMeta('idCardMode', idCardMode),
-      setMeta('showParentPhoneOnId', showParentPhoneOnId),
-      setMeta('creditLine', creditLine)
+      setMeta('showParentPhoneOnId', showParentPhoneOnId)
     ]);
     await refreshMasterLists();
     emit('footer:update');
@@ -1098,6 +1206,7 @@ function openSmartMergeBackupModal(parsed, summary) {
       host.querySelector('#smg-cancel').addEventListener('click', close);
       host.querySelector('#smg-merge').addEventListener('click', async () => {
         await importDatabaseJSON(parsed, { mode: 'merge' });
+        if (cloudState.user) await pushAllLocalToCloud().catch(() => {});
         await loadInitialState();
         emit('footer:update');
         close();
@@ -1112,6 +1221,7 @@ function openSmartMergeBackupModal(parsed, summary) {
         });
         if (!ok) return;
         await importDatabaseJSON(parsed, { mode: 'replace' });
+        if (cloudState.user) await pushAllLocalToCloud().catch(() => {});
         await loadInitialState();
         emit('footer:update');
         showToast(t('backupRestored'), 'success');

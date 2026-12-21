@@ -24,6 +24,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -48,6 +49,8 @@
 
       <nav class="sidebar-nav" id="sidebar-nav"></nav>
 
+      <div class="sidebar-account-box hidden" id="sidebar-account-box"></div>
+
       <div class="sidebar-footer" id="sidebar-footer">
         Created by Hitesh L. Goswami
       </div>
@@ -66,6 +69,11 @@
             <span class="status-dot"></span>
             <span class="status-pill-text" id="net-status-text">ઓનલાઈન</span>
           </span>
+
+          <button type="button" class="cloud-pill" id="cloud-sync-pill" title="Cloud Sync">
+            <span id="cloud-pill-icon">☁️</span>
+            <span class="cloud-pill-text" id="cloud-pill-text">લોગિન</span>
+          </button>
 
           <div class="lang-toggle" role="group" aria-label="UI Language">
             <button type="button" class="lang-btn active" id="btn-lang-gu">ગુજરાતી</button>
@@ -93,6 +101,90 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="bottom-nav" id="bottom-nav" aria-label="Mobile Navigation"></nav>
+
+  <!-- School Login / Sign-Up Gate Overlay -->
+  <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true">
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-brand">
+          <img src="./icon-192.png" alt="Shala Pravas" />
+          <div>
+            <div style="font-size:16.5px; font-weight:700; color:#1E3A5F; line-height:1.2;" id="auth-app-name">શાળા પ્રવાસ</div>
+            <div style="font-size:12px; color:#526277;" id="auth-card-title">શાળા લોગિન અને ક્લાઉડ એકાઉન્ટ</div>
+          </div>
+        </div>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button type="button" class="lang-btn active" id="auth-lang-gu">ગુજરાતી</button>
+          <button type="button" class="lang-btn" id="auth-lang-en">EN</button>
+        </div>
+      </div>
+
+      <p style="margin:0 0 14px; font-size:12.8px; color:#526277; line-height:1.45;" id="auth-card-sub"></p>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab-btn active" id="auth-tab-login">શાળા લોગિન</button>
+        <button type="button" class="auth-tab-btn" id="auth-tab-signup">નવું એકાઉન્ટ (Sign Up)</button>
+      </div>
+
+      <div class="auth-error-box hidden" id="auth-error-box"></div>
+
+      <!-- LOGIN FORM -->
+      <form id="auth-login-form" novalidate>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label class="form-label" for="al-dise" id="lbl-al-dise">શાળાનો DISE કોડ (૧૧ અંક)</label>
+          <input id="al-dise" class="input" type="text" inputmode="numeric" maxlength="11" autocomplete="username" required />
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label class="form-label" for="al-pass" id="lbl-al-pass">પાસવર્ડ</label>
+          <div class="pass-wrap">
+            <input id="al-pass" class="input" type="password" autocomplete="current-password" required />
+            <button type="button" class="pass-eye-btn" data-toggle-pass="al-pass" aria-label="Show password">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;" id="btn-al-submit">લોગિન કરો</button>
+      </form>
+
+      <!-- SIGNUP FORM -->
+      <form id="auth-signup-form" class="hidden" novalidate>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="as-dise" id="lbl-as-dise">શાળાનો DISE કોડ (૧૧ અંક) *</label>
+          <input id="as-dise" class="input" type="text" inputmode="numeric" maxlength="11" required />
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="as-school" id="lbl-as-school">શાળાનું પૂરું નામ *</label>
+          <input id="as-school" class="input" type="text" required />
+        </div>
+        <div class="form-group" style="margin-bottom:10px;">
+          <label class="form-label" for="as-mobile" id="lbl-as-mobile">માન્ય મોબાઈલ નંબર (૧૦ અંક) *</label>
+          <input id="as-mobile" class="input" type="tel" inputmode="numeric" maxlength="10" required />
+        </div>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label class="form-label" for="as-pass" id="lbl-as-pass">પાસવર્ડ *</label>
+            <div class="pass-wrap">
+              <input id="as-pass" class="input" type="password" minlength="6" autocomplete="new-password" required />
+              <button type="button" class="pass-eye-btn" data-toggle-pass="as-pass" aria-label="Show password">👁</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="as-pass2" id="lbl-as-pass2">પાસવર્ડ ફરીથી *</label>
+            <input id="as-pass2" class="input" type="password" minlength="6" autocomplete="new-password" required />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-accent" style="width:100%;" id="btn-as-submit">નવું શાળા એકાઉન્ટ બનાવો</button>
+      </form>
+
+      <div class="auth-divider"><span>OR</span></div>
+
+      <button type="button" class="btn btn-secondary btn-sm" style="width:100%;" id="btn-auth-guest">
+        લોગિન વિના ઓફલાઈન લોકલ મોડમાં વાપરો
+      </button>
+      <div style="font-size:11.5px; color:#76869B; text-align:center; margin-top:6px;" id="auth-guest-hint"></div>
+
+      <div class="auth-privacy-note" id="auth-privacy-note"></div>
+      <div style="text-align:center; font-size:11px; color:#76869B; margin-top:10px;" id="auth-credit-line">Created by Hitesh L. Goswami</div>
+    </div>
+  </div>
 
   <!-- PIN Lock Screen Overlay -->
   <div class="pin-overlay hidden" id="pin-overlay" role="dialog" aria-modal="true">
@@ -132,7 +224,7 @@
     import { openDB, requestPersistentStorage } from './db.js';
     import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setPdfSubTab, setIdqrSubTab, setUiLanguage } from './state.js';
     import { t } from './i18n.js';
-    import { escapeHtml, sha256Hex, formatDateIN, summarizeVehicleDocs, openModal } from './utils.js';
+    import { APP_CREDIT, escapeHtml, sha256Hex, formatDateIN, summarizeVehicleDocs, openModal, showToast, confirmDialog } from './utils.js';
     import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
     import { renderRosterView, openStudentModal } from './roster.js';
     import { renderTripsView, openCreateTripModal } from './trips.js';
@@ -140,6 +232,7 @@
     import { renderPdfPackView } from './pdf-pack.js';
     import { renderIdQrView, stopActiveCamera } from './id-qr.js';
     import { renderAccountsView } from './accounts.js';
+    import { cloudState, initCloudAuth, loginWithDise, signupSchool, logoutSchool, syncNow, enterGuestOfflineMode } from './cloud.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
@@ -197,13 +290,109 @@
       const activeDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
       document.getElementById('topbar-title').textContent = t(activeDef.key);
 
-      const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+      const credit = APP_CREDIT;
       document.getElementById('app-footer').textContent = credit;
       document.getElementById('sidebar-footer').textContent = credit;
 
       updateNetworkUI();
+      updateCloudChrome();
       renderSidebarNav();
       renderBottomNav();
+    }
+
+    function updateCloudChrome() {
+      const pill = document.getElementById('cloud-sync-pill');
+      const iconEl = document.getElementById('cloud-pill-icon');
+      const txtEl = document.getElementById('cloud-pill-text');
+      const sbBox = document.getElementById('sidebar-account-box');
+      if (!pill || !iconEl || !txtEl) return;
+
+      pill.classList.remove('is-synced', 'is-syncing', 'is-pending', 'is-offline', 'is-error');
+      const cu = cloudState.user;
+
+      if (!cu) {
+        iconEl.textContent = '🏫';
+        txtEl.textContent = t('authLoginTab');
+        pill.title = t('cloudSignInPromptBtn');
+        if (sbBox) {
+          sbBox.classList.remove('hidden');
+          sbBox.innerHTML = `
+            <div style="font-weight:600;">${escapeHtml(t('cloudGuestStatus'))}</div>
+            <button type="button" class="sidebar-mini-btn" id="sb-open-login">🏫 ${escapeHtml(t('authLoginTab'))}</button>
+          `;
+          sbBox.querySelector('#sb-open-login')?.addEventListener('click', () => showAuthOverlay('login'));
+        }
+        return;
+      }
+
+      if (cloudState.syncStatus === 'syncing') {
+        pill.classList.add('is-syncing');
+        iconEl.textContent = '🔄';
+        txtEl.textContent = t('cloudSyncing');
+      } else if (cloudState.syncStatus === 'offline' || !navigator.onLine) {
+        pill.classList.add('is-offline');
+        iconEl.textContent = '📴';
+        txtEl.textContent = cloudState.pendingCount > 0 ? `${t('cloudPending')} (${cloudState.pendingCount})` : t('offline');
+      } else if (cloudState.syncStatus === 'error') {
+        pill.classList.add('is-error');
+        iconEl.textContent = '⚠️';
+        txtEl.textContent = t('cloudSyncNowBtn');
+      } else if (cloudState.pendingCount > 0) {
+        pill.classList.add('is-pending');
+        iconEl.textContent = '⏳';
+        txtEl.textContent = `${t('cloudPending')} (${cloudState.pendingCount})`;
+      } else {
+        pill.classList.add('is-synced');
+        iconEl.textContent = '☁️';
+        txtEl.textContent = cu.diseCode;
+      }
+      pill.title = `${t('cloudLoggedInAs')}: ${cu.diseCode} — ${t('cloudSyncNowBtn')}`;
+
+      if (sbBox) {
+        sbBox.classList.remove('hidden');
+        sbBox.innerHTML = `
+          <div class="sidebar-account-row">
+            <span style="font-weight:700;">🏫 ${escapeHtml(cu.diseCode)}</span>
+            <span style="font-size:11px; color:#99F6E4;">${cloudState.syncStatus === 'syncing' ? '🔄' : '☁️'}</span>
+          </div>
+          <div class="sidebar-account-row">
+            <button type="button" class="sidebar-mini-btn" id="sb-sync-now">🔄 ${escapeHtml(t('cloudSyncNowBtn'))}</button>
+            <button type="button" class="sidebar-mini-btn" id="sb-logout-now">🚪 ${escapeHtml(t('cloudLogoutBtn'))}</button>
+          </div>
+        `;
+        sbBox.querySelector('#sb-sync-now')?.addEventListener('click', triggerManualCloudSync);
+        sbBox.querySelector('#sb-logout-now')?.addEventListener('click', triggerQuickLogout);
+      }
+    }
+
+    async function triggerManualCloudSync() {
+      if (!cloudState.user) {
+        showAuthOverlay('login');
+        return;
+      }
+      if (!navigator.onLine) {
+        showToast(t('offline'), 'warning');
+        return;
+      }
+      try {
+        await syncNow({ fullPull: false });
+        showToast(t('cloudSyncDone'), 'success');
+      } catch {
+        showToast(t('cloudSyncErr'), 'danger');
+      }
+    }
+
+    async function triggerQuickLogout() {
+      const ok = await confirmDialog({
+        title: t('cloudLogoutBtn'),
+        message: t('cloudLogoutConfirm'),
+        confirmLabel: t('cloudLogoutBtn'),
+        cancelLabel: t('cancel')
+      });
+      if (!ok) return;
+      await logoutSchool();
+      showToast(t('authLogoutOk'), 'info', 3600);
+      showAuthOverlay('login');
     }
 
     function renderSidebarNav() {
@@ -584,9 +773,171 @@
       else if (btn.dataset.action === 'back') { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
     });
 
+    /* ==================== SCHOOL LOGIN / SIGN-UP OVERLAY ==================== */
+    let activeAuthTab = 'login';
+
+    function mapAuthError(code) {
+      const map = {
+        INVALID_DISE: t('authDiseErr'),
+        INVALID_MOBILE: t('mobileError'),
+        REQ_FIELDS: t('reqFieldsError'),
+        INVALID_PASS: t('authPassLenErr'),
+        DISE_TAKEN: t('authDiseTakenErr'),
+        MOBILE_TAKEN: t('authMobileTakenErr'),
+        INVALID_CREDENTIALS: t('authInvalidCredErr'),
+        OFFLINE: t('authOfflineLoginErr'),
+        EMAIL_CONFIRM_ON: t('authEmailConfirmErr')
+      };
+      return map[code] || code || t('cloudSyncErr');
+    }
+
+    function setAuthError(msg) {
+      const box = document.getElementById('auth-error-box');
+      if (!box) return;
+      if (!msg) {
+        box.textContent = '';
+        box.classList.add('hidden');
+      } else {
+        box.textContent = msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function updateAuthOverlayText() {
+      const lang = state.meta?.uiLang || 'gu';
+      document.getElementById('auth-lang-gu').classList.toggle('active', lang === 'gu');
+      document.getElementById('auth-lang-en').classList.toggle('active', lang === 'en');
+
+      document.getElementById('auth-app-name').textContent = t('appShort');
+      document.getElementById('auth-card-title').textContent = t('authTitle');
+      document.getElementById('auth-card-sub').textContent = t('authSubtitle');
+      document.getElementById('auth-tab-login').textContent = t('authLoginTab');
+      document.getElementById('auth-tab-signup').textContent = t('authSignupTab');
+
+      document.getElementById('lbl-al-dise').textContent = t('authDiseLabel');
+      document.getElementById('al-dise').placeholder = t('authDisePh');
+      document.getElementById('lbl-al-pass').textContent = t('authPassLabel');
+      document.getElementById('btn-al-submit').textContent = t('authLoginBtn');
+
+      document.getElementById('lbl-as-dise').textContent = `${t('authDiseLabel')} *`;
+      document.getElementById('as-dise').placeholder = t('authDisePh');
+      document.getElementById('lbl-as-school').textContent = `${t('authSchoolNameLabel')} *`;
+      document.getElementById('as-school').placeholder = t('authSchoolNamePh');
+      document.getElementById('lbl-as-mobile').textContent = `${t('authMobileLabel')} *`;
+      document.getElementById('as-mobile').placeholder = t('authMobilePh');
+      document.getElementById('lbl-as-pass').textContent = `${t('authPassLabel')} *`;
+      document.getElementById('lbl-as-pass2').textContent = `${t('authPassConfirmLabel')} *`;
+      document.getElementById('btn-as-submit').textContent = t('authSignupBtn');
+
+      document.getElementById('btn-auth-guest').textContent = t('authGuestBtn');
+      document.getElementById('auth-guest-hint').textContent = t('authGuestHint');
+      document.getElementById('auth-privacy-note').textContent = `🔒 ${t('authPrivacyNote')}`;
+      document.getElementById('auth-credit-line').textContent = APP_CREDIT;
+    }
+
+    function switchAuthTab(tab) {
+      activeAuthTab = tab === 'signup' ? 'signup' : 'login';
+      document.getElementById('auth-tab-login').classList.toggle('active', activeAuthTab === 'login');
+      document.getElementById('auth-tab-signup').classList.toggle('active', activeAuthTab === 'signup');
+      document.getElementById('auth-login-form').classList.toggle('hidden', activeAuthTab !== 'login');
+      document.getElementById('auth-signup-form').classList.toggle('hidden', activeAuthTab !== 'signup');
+      setAuthError('');
+    }
+
+    function showAuthOverlay(tab = 'login') {
+      updateAuthOverlayText();
+      switchAuthTab(tab);
+      document.getElementById('auth-overlay').classList.remove('hidden');
+    }
+
+    function hideAuthOverlay() {
+      document.getElementById('auth-overlay').classList.add('hidden');
+      setAuthError('');
+    }
+
+    document.getElementById('auth-tab-login').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('auth-tab-signup').addEventListener('click', () => switchAuthTab('signup'));
+    document.getElementById('auth-lang-gu').addEventListener('click', async () => {
+      await setUiLanguage('gu');
+      updateAuthOverlayText();
+    });
+    document.getElementById('auth-lang-en').addEventListener('click', async () => {
+      await setUiLanguage('en');
+      updateAuthOverlayText();
+    });
+
+    document.querySelectorAll('[data-toggle-pass]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.togglePass);
+        if (!inp) return;
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+    });
+
+    document.getElementById('auth-login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setAuthError('');
+      const submitBtn = document.getElementById('btn-al-submit');
+      const dise = document.getElementById('al-dise').value;
+      const pass = document.getElementById('al-pass').value;
+      submitBtn.disabled = true;
+      submitBtn.textContent = t('cloudSyncing');
+      try {
+        await loginWithDise(dise, pass);
+        document.getElementById('al-pass').value = '';
+        hideAuthOverlay();
+        showToast(t('authLoginOk'), 'success', 3500);
+        await renderCurrentView();
+      } catch (err) {
+        setAuthError(mapAuthError(err.message));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = t('authLoginBtn');
+      }
+    });
+
+    document.getElementById('auth-signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      setAuthError('');
+      const diseCode = document.getElementById('as-dise').value;
+      const schoolName = document.getElementById('as-school').value.trim();
+      const mobile = document.getElementById('as-mobile').value;
+      const password = document.getElementById('as-pass').value;
+      const password2 = document.getElementById('as-pass2').value;
+
+      if (password !== password2) {
+        setAuthError(t('authPassMatchErr'));
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-as-submit');
+      submitBtn.disabled = true;
+      submitBtn.textContent = t('cloudSyncing');
+      try {
+        await signupSchool({ diseCode, mobile, schoolName, password });
+        document.getElementById('as-pass').value = '';
+        document.getElementById('as-pass2').value = '';
+        hideAuthOverlay();
+        showToast(t('authSignupOk'), 'success', 3800);
+        await renderCurrentView();
+      } catch (err) {
+        setAuthError(mapAuthError(err.message));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = t('authSignupBtn');
+      }
+    });
+
+    document.getElementById('btn-auth-guest').addEventListener('click', async () => {
+      enterGuestOfflineMode();
+      hideAuthOverlay();
+      await renderCurrentView();
+    });
+
     /* ==================== EVENT WIRING & BOOT ==================== */
     document.getElementById('btn-lang-gu').addEventListener('click', () => setUiLanguage('gu'));
     document.getElementById('btn-lang-en').addEventListener('click', () => setUiLanguage('en'));
+    document.getElementById('cloud-sync-pill').addEventListener('click', triggerManualCloudSync);
     document.getElementById('btn-lock-now').addEventListener('click', () => {
       if (state.meta?.pinHash) showPinOverlay();
     });
@@ -600,18 +951,34 @@
     on('trips:subtab', renderCurrentView);
     on('pdf:subtab', renderCurrentView);
     on('idqr:subtab', renderCurrentView);
-    on('lang:changed', renderCurrentView);
+    on('lang:changed', () => {
+      renderCurrentView();
+      updateAuthOverlayText();
+    });
     on('state:changed', renderCurrentView);
     on('state:loaded', renderCurrentView);
     on('footer:update', updateChrome);
+    on('cloud:changed', updateCloudChrome);
+    on('cloud:open-auth', (d) => showAuthOverlay(d?.tab || 'login'));
 
     async function boot() {
       await openDB();
       await requestPersistentStorage();
+      const auth = await initCloudAuth();
       await loadInitialState();
       registerSW();
       await renderCurrentView();
-      if (state.meta?.pinHash) {
+
+      if (auth.authenticated) {
+        if (navigator.onLine) {
+          syncNow({ fullPull: false }).catch(() => {});
+        }
+        if (state.meta?.pinHash) {
+          showPinOverlay();
+        }
+      } else if (!auth.guest) {
+        showAuthOverlay('login');
+      } else if (state.meta?.pinHash) {
         showPinOverlay();
       }
     }

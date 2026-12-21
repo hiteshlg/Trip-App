@@ -2304,6 +2304,233 @@ button {
   }
 }
 
+
+/* ==================== SCHOOL CLOUD LOGIN & SYNC UI ==================== */
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  border: 1px solid #B4C8E0;
+  background-color: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 32px;
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.cloud-pill:hover {
+  background-color: #DCE8F6;
+}
+
+.cloud-pill:active {
+  transform: scale(0.96);
+}
+
+.cloud-pill.is-synced {
+  background-color: var(--success-bg);
+  border-color: #BBE5C7;
+  color: var(--success);
+}
+
+.cloud-pill.is-syncing {
+  background-color: var(--accent-soft);
+  border-color: #99D5CE;
+  color: var(--accent);
+}
+
+.cloud-pill.is-pending,
+.cloud-pill.is-offline {
+  background-color: var(--warning-bg);
+  border-color: #F4D299;
+  color: var(--warning);
+}
+
+.cloud-pill.is-error {
+  background-color: var(--danger-bg);
+  border-color: #F4B9B9;
+  color: var(--danger);
+}
+
+.sidebar-account-box {
+  margin: 0 10px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  color: #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sidebar-account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.sidebar-mini-btn {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.sidebar-mini-btn:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+
+.auth-overlay {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, #1E3A5F 0%, #164E63 52%, #0F766E 100%);
+  z-index: 130;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  overflow-y: auto;
+  animation: modalFadeIn 0.22s ease both;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: #FFFFFF;
+  border-radius: 18px;
+  padding: 24px 22px 20px;
+  box-shadow: var(--shadow-lg);
+  animation: modalPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  margin: auto;
+}
+
+.auth-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.auth-brand img {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background-color: var(--surface-alt);
+  padding: 5px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.auth-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 9px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.auth-tab-btn.active {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.auth-error-box {
+  background-color: var(--danger-bg);
+  border: 1px solid #F4B9B9;
+  color: var(--danger);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.pass-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pass-wrap .input {
+  padding-right: 44px;
+}
+
+.pass-eye-btn {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 15px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 10px;
+  color: var(--text-light);
+  font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--border);
+}
+
+.auth-privacy-note {
+  margin-top: 12px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  background-color: var(--success-bg);
+  color: #166534;
+  font-size: 11.8px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .cloud-pill-text {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
