@@ -1,4 +1,4 @@
-/* Shala Pravas PWA — Master Setup & Preferences Module (Phase 1) */
+/* Shala Pravas PWA — Master Setup & Preferences Module */
 
 import {
   setMeta,

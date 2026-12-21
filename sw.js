@@ -1,20 +1,20 @@
-/* Shala Pravas PWA — Service Worker (Phase 1) */
-const CACHE_VERSION = 'shala-pravas-v1.0.0';
+/* Shala Pravas PWA — Offline-First Service Worker */
+const CACHE_VERSION = 'shala-pravas-v1.0.1';
 const FONT_CACHE = 'shala-pravas-fonts-v1';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/app.css',
-  './js/db.js',
-  './js/state.js',
-  './js/i18n.js',
-  './js/utils.js',
-  './js/settings.js',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/icon.svg'
+  './app.css',
+  './db.js',
+  './state.js',
+  './i18n.js',
+  './utils.js',
+  './settings.js',
+  './icon-192.png',
+  './icon-512.png',
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
@@ -49,7 +49,7 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Cache-first for Google Fonts stylesheets & font files so Gujarati works offline
+  // Cache-first for Google Fonts so Gujarati renders offline
   if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
     event.respondWith(
       caches.open(FONT_CACHE).then(async (cache) => {
@@ -61,7 +61,7 @@ self.addEventListener('fetch', (event) => {
             cache.put(req, fresh.clone());
           }
           return fresh;
-        } catch (err) {
+        } catch {
           return cached || Response.error();
         }
       })
@@ -69,7 +69,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin assets: network-first with cache fallback (fast updates on Netlify + reliable offline)
+  // Same-origin assets: network-first with cache fallback
   if (url.origin === self.location.origin) {
     event.respondWith(
       fetch(req)

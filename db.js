@@ -1,5 +1,4 @@
-/* Shala Pravas PWA — IndexedDB Layer (shala_pravas_db v1)
-   Implements all 10 object stores from the locked blueprint so Phases 2–6 require no schema reset. */
+/* Shala Pravas PWA — IndexedDB Layer (shala_pravas_db v1) */
 
 export const DB_NAME = 'shala_pravas_db';
 export const DB_VERSION = 1;

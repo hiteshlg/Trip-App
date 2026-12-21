@@ -8,15 +8,15 @@
   <title>શાળા પ્રવાસ આયોજન પ્રણાલી — Shala Pravas</title>
 
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
 
   <!-- Gujarati & clean Latin fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700&family=Noto+Serif+Gujarati:wght@400;600;700&display=swap" rel="stylesheet" />
 
-  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./app.css" />
 </head>
 <body>
   <div class="app-shell">
@@ -24,18 +24,18 @@
     <aside class="sidebar" aria-label="Primary Navigation">
       <div class="sidebar-brand">
         <div class="brand-mark">
-          <img src="./icons/icon-192.png" alt="Shala Pravas" />
+          <img src="./icon-192.png" alt="Shala Pravas" />
         </div>
         <div>
           <div class="brand-title" id="sidebar-brand-title">શાળા પ્રવાસ</div>
-          <div class="brand-sub" id="sidebar-brand-sub">ઓફલાઈન પ્રવાસ પ્રણાલી</div>
+          <div class="brand-sub" id="sidebar-brand-sub">ઓફલાઈન શૈક્ષણિક પ્રવાસ વ્યવસ્થાપન</div>
         </div>
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav"></nav>
 
       <div class="sidebar-footer" id="sidebar-footer">
-        Phase 1 · Offline-First PWA
+        Created by Hitesh L. Goswami
       </div>
     </aside>
 
@@ -43,7 +43,7 @@
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <img src="./icons/icon-192.png" alt="" class="mobile-brand-icon" />
+          <img src="./icon-192.png" alt="" class="mobile-brand-icon" />
           <h1 class="page-title" id="topbar-title">ડેશબોર્ડ</h1>
         </div>
 
@@ -75,8 +75,8 @@
 
   <!-- PIN Lock Screen Overlay -->
   <div class="pin-overlay hidden" id="pin-overlay" role="dialog" aria-modal="true">
-    <div class="pin-card">
-      <img src="./icons/icon-192.png" alt="Shala Pravas" style="width:52px; height:52px; margin:0 auto 10px; border-radius:12px;" />
+    <div class="pin-card" id="pin-card">
+      <img src="./icon-192.png" alt="Shala Pravas" style="width:52px; height:52px; margin:0 auto 10px; border-radius:12px;" />
       <h2 class="card-title" id="pin-overlay-title">એપ ખોલવા માટે PIN દાખલ કરો</h2>
       <div class="pin-dots" id="pin-dots">
         <span class="pin-dot"></span>
@@ -102,27 +102,27 @@
     </div>
   </div>
 
-  <!-- Modals, Toasts & Hidden PDF Capture Stage (Phase 4+) -->
+  <!-- Modals, Toasts & Hidden PDF Capture Stage -->
   <div id="modal-host"></div>
   <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
   <div id="pdf-stage" aria-hidden="true"></div>
 
   <script type="module">
-    import { openDB, requestPersistentStorage } from './js/db.js';
-    import { state, on, loadInitialState, setActiveTab, setSettingsSubTab, setUiLanguage } from './js/state.js';
-    import { t } from './js/i18n.js';
-    import { escapeHtml, sha256Hex, summarizeVehicleDocs, openModal } from './js/utils.js';
-    import { renderSettingsView, openTeacherModal, openVehicleModal } from './js/settings.js';
+    import { openDB, requestPersistentStorage } from './db.js';
+    import { state, on, loadInitialState, setActiveTab, setSettingsSubTab, setUiLanguage } from './state.js';
+    import { t } from './i18n.js';
+    import { escapeHtml, sha256Hex, summarizeVehicleDocs, openModal } from './utils.js';
+    import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
 
     const TABS = [
-      { id: 'dashboard', key: 'tab_dashboard', icon: '📊', phase: 1 },
-      { id: 'settings',  key: 'tab_settings',  icon: '🏫', phase: 1 },
-      { id: 'roster',    key: 'tab_roster',    icon: '🎒', phase: 2 },
-      { id: 'trips',     key: 'tab_trips',     icon: '🗺️', phase: 3 },
-      { id: 'seating',   key: 'tab_seating',   icon: '🚌', phase: 3 },
-      { id: 'pdf',       key: 'tab_pdf',       icon: '📄', phase: 4 },
-      { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', phase: 5 },
-      { id: 'accounts',  key: 'tab_accounts',  icon: '💰', phase: 6 }
+      { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
+      { id: 'settings',  key: 'tab_settings',  icon: '🏫', ready: true },
+      { id: 'roster',    key: 'tab_roster',    icon: '🎒', ready: false },
+      { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: false },
+      { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: false },
+      { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: false },
+      { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: false },
+      { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: false }
     ];
 
     const MOBILE_PRIMARY = [
@@ -172,7 +172,7 @@
 
       const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
       document.getElementById('app-footer').textContent = credit;
-      document.getElementById('sidebar-footer').textContent = `${credit} · v1.0 (Phase 1)`;
+      document.getElementById('sidebar-footer').textContent = credit;
 
       updateNetworkUI();
       renderSidebarNav();
@@ -185,7 +185,7 @@
         <button type="button" class="nav-item ${state.activeTab === tab.id ? 'active' : ''}" data-tab="${tab.id}">
           <span class="nav-icon">${tab.icon}</span>
           <span>${escapeHtml(t(tab.key))}</span>
-          ${tab.phase > 1 ? `<span class="nav-badge">P${tab.phase}</span>` : ''}
+          ${!tab.ready ? `<span class="nav-badge">${escapeHtml(t('soonTag'))}</span>` : ''}
         </button>
       `).join('');
 
@@ -223,7 +223,7 @@
                 <button type="button" class="more-sheet-btn ${state.activeTab === tab.id ? 'active' : ''}" data-more-tab="${tab.id}">
                   <span style="font-size:20px;">${tab.icon}</span>
                   <span>${escapeHtml(t(tab.key))}</span>
-                  <span class="badge ${state.activeTab === tab.id ? 'badge-primary' : 'badge-neutral'}">Phase ${tab.phase}</span>
+                  <span class="badge ${state.activeTab === tab.id ? 'badge-primary' : 'badge-neutral'}">${escapeHtml(tab.ready ? t('activeLabel') : t('upcomingLabel'))}</span>
                 </button>
               `).join('')}
             </div>
@@ -256,19 +256,21 @@
       }
 
       container.innerHTML = `
-        <div class="card" style="background:linear-gradient(135deg, #1E3A5F 0%, #0F766E 100%); color:#FFFFFF; border:none;">
+        <div class="hero-card">
           <div class="card-header" style="margin-bottom:10px;">
             <div>
-              <h2 class="card-title" style="color:#FFFFFF; font-size:19px;">${escapeHtml(sp.name || t('dashWelcome'))}</h2>
+              <h2 class="card-title" style="color:#FFFFFF; font-size:19px;">
+                <span class="hero-icon-float">🚌</span> ${escapeHtml(sp.name || t('dashWelcome'))}
+              </h2>
               <p class="card-subtitle" style="color:#DCE8F5;">${escapeHtml(t('dashSub'))}</p>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" id="dash-go-setup">${escapeHtml(t('dashOpenSetup'))}</button>
           </div>
           <div class="btn-row">
-            <span class="badge" style="background:rgba(255,255,255,0.16); color:#FFFFFF;">
+            <span class="badge" style="background:rgba(255,255,255,0.18); color:#FFFFFF;">
               ${escapeHtml(state.swReady ? t('swCached') : t('swPending'))}
             </span>
-            <span class="badge" style="background:rgba(255,255,255,0.16); color:#FFFFFF;">
+            <span class="badge" style="background:rgba(255,255,255,0.18); color:#FFFFFF;">
               ${escapeHtml(state.meta.pinHash ? t('dashPinOn') : t('dashPinOff'))}
             </span>
           </div>
@@ -334,10 +336,10 @@
           </div>
           <div class="roadmap-list">
             ${TABS.map((tab) => `
-              <div class="roadmap-item ${tab.phase === 1 ? 'ready' : ''}">
+              <div class="roadmap-item ${tab.ready ? 'ready' : ''}">
                 <span>${tab.icon} <strong>${escapeHtml(t(tab.key))}</strong></span>
-                <span class="badge ${tab.phase === 1 ? 'badge-success' : 'badge-neutral'}">
-                  ${tab.phase === 1 ? escapeHtml(t('activeLabel')) : `Phase ${tab.phase}`}
+                <span class="badge ${tab.ready ? 'badge-success' : 'badge-neutral'}">
+                  ${escapeHtml(tab.ready ? t('activeLabel') : t('upcomingLabel'))}
                 </span>
               </div>
             `).join('')}
@@ -367,20 +369,23 @@
 
     function renderPlaceholder(container, tabDef) {
       const descMap = {
-        roster: t('phase2Desc'),
-        trips: t('phase3Desc'),
-        seating: t('phase3Desc'),
-        pdf: t('phase4Desc'),
-        idqr: t('phase5Desc'),
-        accounts: t('phase6Desc')
+        roster: t('rosterDesc'),
+        trips: t('tripsDesc'),
+        seating: t('seatingDesc'),
+        pdf: t('pdfDesc'),
+        idqr: t('idqrDesc'),
+        accounts: t('accountsDesc')
       };
       container.innerHTML = `
         <div class="card">
           <div class="empty-state">
-            <div style="font-size:34px; margin-bottom:8px;">${tabDef.icon}</div>
-            <p class="empty-state-title">${escapeHtml(t(tabDef.key))} — Phase ${tabDef.phase}</p>
+            <div class="hero-icon-float" style="font-size:36px; margin-bottom:8px;">${tabDef.icon}</div>
+            <p class="empty-state-title">${escapeHtml(t(tabDef.key))}</p>
             <p class="empty-state-desc">${escapeHtml(descMap[tabDef.id] || t('comingSoonTitle'))}</p>
-            <button type="button" class="btn btn-primary btn-sm" id="stub-back-setup">${escapeHtml(t('dashOpenSetup'))}</button>
+            <span class="badge badge-primary" style="margin-bottom:14px;">${escapeHtml(t('upcomingLabel'))}</span>
+            <div>
+              <button type="button" class="btn btn-primary btn-sm" id="stub-back-setup">${escapeHtml(t('dashOpenSetup'))}</button>
+            </div>
           </div>
         </div>
       `;
@@ -391,6 +396,10 @@
       if (!state.initialized) return;
       updateChrome();
       const main = document.getElementById('app-main');
+      main.classList.remove('view-animate');
+      void main.offsetWidth; // trigger smooth view transition
+      main.classList.add('view-animate');
+
       if (state.activeTab === 'dashboard') {
         renderDashboard(main);
       } else if (state.activeTab === 'settings') {
@@ -434,6 +443,10 @@
           updatePinDots();
         } else {
           document.getElementById('pin-error').textContent = t('pinWrong');
+          const card = document.getElementById('pin-card');
+          card.classList.remove('shake');
+          void card.offsetWidth;
+          card.classList.add('shake');
           pinBuffer = '';
           updatePinDots();
         }

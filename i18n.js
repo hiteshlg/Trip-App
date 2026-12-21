@@ -13,9 +13,8 @@ export const DICT = {
     lockApp: 'લોક કરો',
     moreMenu: 'વધુ',
     allModules: 'બધા વિભાગો',
-    phaseBadge: 'ટૂંકમાં',
+    soonTag: 'ટૂંકમાં',
 
-    // 8 Main Tabs
     tab_dashboard: 'ડેશબોર્ડ',
     tab_settings: 'શાળા અને સેટઅપ',
     tab_roster: 'વિદ્યાર્થીઓ',
@@ -25,14 +24,12 @@ export const DICT = {
     tab_idqr: 'ID, QR અને WA',
     tab_accounts: 'હિસાબ',
 
-    // Mobile short labels
     m_dashboard: 'ડેશબોર્ડ',
     m_settings: 'સેટઅપ',
     m_roster: 'વિદ્યાર્થી',
     m_trips: 'પ્રવાસ',
     m_more: 'વધુ',
 
-    // Dashboard
     dashWelcome: 'શાળા પ્રવાસ આયોજન કેન્દ્ર',
     dashSub: 'પ્રવાસ શરૂ કરતા પહેલા શાળા વિગત, શિક્ષક યાદી અને વાહન પ્રોફાઈલ એકવાર ગોઠવી લો.',
     dashSchoolStatus: 'શાળા લેટરહેડ',
@@ -48,25 +45,23 @@ export const DICT = {
     dashAddSchool: 'શાળા વિગત ભરો',
     dashAddTeacher: 'શિક્ષક ઉમેરો',
     dashAddVehicle: 'વાહન ઉમેરો',
-    dashRoadmapTitle: 'મોડ્યુલ સ્થિતિ (તબક્કાવાર બિલ્ડ)',
-    dashRoadmapSub: 'તબક્કો ૧ સક્રિય છે. બાકીના વિભાગો આગળના તબક્કામાં ઉમેરાશે.',
+    dashRoadmapTitle: 'એપના મુખ્ય વિભાગો',
+    dashRoadmapSub: 'માસ્ટર સેટઅપ ઉપલબ્ધ છે; અન્ય વિભાગો ક્રમશઃ ઉમેરાઈ રહ્યા છે.',
     dashDocAlertTitle: 'વાહન દસ્તાવેજ ચેતવણી',
     dashDocAlertDesc: 'કેટલાક વાહનોના કાગળોની મુદત પૂર્ણ થઈ ગઈ છે અથવા ૩૦ દિવસમાં પૂર્ણ થશે. વાહન વિભાગ તપાસો.',
-    activeLabel: 'સક્રિય',
-    upcomingLabel: 'આગામી તબક્કો',
+    activeLabel: 'ઉપલબ્ધ',
+    upcomingLabel: 'ટૂંકમાં ઉપલબ્ધ',
     maleShort: 'પુરુષ',
     femaleShort: 'સ્ત્રી',
     noVehiclesYet: 'હજુ કોઈ વાહન ઉમેરાયું નથી',
     swCached: 'ઓફલાઈન કેશ તૈયાર',
     swPending: 'ઓફલાઈન કેશ લોડ થાય છે',
 
-    // Setup Sub-tabs
     sub_school: 'શાળા લેટરહેડ',
     sub_teachers: 'શિક્ષક યાદી',
     sub_vehicles: 'વાહન અને ડ્રાઇવર',
     sub_prefs: 'સેટિંગ્સ અને PIN',
 
-    // School Profile Form
     schoolCardTitle: 'શાળાની વિગત અને લેટરહેડ સેટઅપ',
     schoolCardSub: 'આ વિગતો મંજૂરી ફાઈલ, SMC ઠરાવ, ઓળખપત્ર અને બધા ગુજરાતી પત્રકો પર આપોઆપ આવશે.',
     schoolName: 'શાળાનું પૂરું નામ (ગુજરાતીમાં)',
@@ -91,7 +86,6 @@ export const DICT = {
     lhSampleSchool: 'તમારી શાળાનું નામ અહીં દેખાશે',
     lhPreprintedNote: 'પ્રી-પ્રિન્ટેડ લેટરહેડ માટે ખાલી જગ્યા',
 
-    // Teachers
     teachersTitle: 'શિક્ષક અને સ્ટાફ માસ્ટર યાદી',
     teachersSub: 'પ્રવાસ જવાબદારી અને કન્યાઓ માટે મહિલા શિક્ષક નિયમની ચકાસણી અહીંથી થાય છે.',
     addTeacher: 'નવા શિક્ષક ઉમેરો',
@@ -107,7 +101,6 @@ export const DICT = {
     noTeachersDesc: 'શાળાના શિક્ષકોના નામ એકવાર અહીં ઉમેરી લો જેથી દરેક પ્રવાસમાં સીધા પસંદ કરી શકાય.',
     inactiveBadge: 'નિષ્ક્રિય',
 
-    // Vehicles
     vehiclesTitle: 'સાચવેલ વાહન અને ડ્રાઇવર પ્રોફાઈલ',
     vehiclesSub: 'RC, વીમો, ફિટનેસ, પરમિટ અને PUC ની તારીખો એકવાર ભરો — એપ આપોઆપ મુદતની ચેતવણી આપશે.',
     addVehicle: 'નવું વાહન ઉમેરો',
@@ -139,7 +132,6 @@ export const DICT = {
     noVehiclesTitle: 'હજુ કોઈ વાહન સાચવેલ નથી',
     noVehiclesDesc: 'શાળા પ્રવાસમાં વપરાતી બસ, મિની-બસ અથવા ક્રૂઝરની વિગત અહીં સાચવો.',
 
-    // Preferences & Security
     prefsTitle: 'એપ પસંદગી, ફોન્ટ અને સુરક્ષા',
     prefsSub: 'યાદ રાખો: બધી PDF મંજૂરી ફાઈલો, ઓળખપત્રો અને WhatsApp કાર્ડ હંમેશા ગુજરાતીમાં જ બનશે.',
     formalFontLabel: 'સત્તાવાર લેટરહેડ PDF માટે ફોન્ટ',
@@ -153,7 +145,6 @@ export const DICT = {
     creditLineLabel: 'ફૂટર ક્રેડિટ લાઈન (એડિટ કરી શકાય)',
     savePrefs: 'પસંદગી સાચવો',
 
-    // PIN
     pinCardTitle: '૪-અંકનો એપ લોક PIN (વૈકલ્પિક)',
     pinCardSub: 'ફોન કે કોમ્પ્યુટર અન્ય કોઈ વાપરે ત્યારે વિદ્યાર્થી ડેટા સુરક્ષિત રાખવા માટે સ્થાનિક PIN.',
     pinStatusSet: 'PIN લોક હાલ ચાલુ છે.',
@@ -171,7 +162,6 @@ export const DICT = {
     pinSaved: 'PIN લોક સફળતાપૂર્વક સેટ થયો.',
     pinRemoved: 'PIN લોક દૂર કરવામાં આવ્યો.',
 
-    // Storage & Backup
     storageTitle: 'ઓફલાઈન સ્ટોરેજ અને ઝડપી બેકઅપ',
     storageSub: 'તમારો બધો ડેટા માત્ર તમારા ડિવાઇસના IndexedDB માં સુરક્ષિત રહે છે. કોઈ સર્વર પર જતો નથી.',
     storagePersisted: 'કાયમી સ્ટોરેજ (Persisted)',
@@ -182,7 +172,6 @@ export const DICT = {
     backupRestored: 'બેકઅપ સફળતાપૂર્વક રીસ્ટોર થયું.',
     backupInvalid: 'આ માન્ય Shala Pravas બેકઅપ ફાઈલ નથી.',
 
-    // Common Actions
     save: 'સાચવો',
     cancel: 'રદ કરો',
     edit: 'સુધારો',
@@ -194,13 +183,13 @@ export const DICT = {
     reqFieldsError: 'કૃપા કરીને જરૂરી (*) વિગતો યોગ્ય રીતે ભરો.',
     mobileError: 'કૃપા કરીને ૧૦ અંકનો માન્ય મોબાઈલ નંબર દાખલ કરો.',
 
-    // Coming Soon Stubs
-    comingSoonTitle: 'આ વિભાગ આગામી તબક્કામાં સક્રિય થશે',
-    phase2Desc: 'તબક્કો ૨: કોપી-પેસ્ટ ગ્રીડ, Excel ટેમ્પલેટ અપલોડ, ફોટો ક્રોપ/બલ્ક મેચિંગ અને પ્રવાસ સંમતિ/ફી ટ્રેકર.',
-    phase3Desc: 'તબક્કો ૩: દિવસવાર રૂટ બિલ્ડર, શિક્ષક જવાબદારી નિયમો, ઓટો બસ બેઠક વ્યવસ્થા અને સીટ સ્ટીકર PDF.',
-    phase4Desc: 'તબક્કો ૪: SMC ઠરાવ બુક, DEO દરખાસ્ત, પોલીસ/RTO જાણ, PDF મર્જર સાથે સંપૂર્ણ ગુજરાતી મંજૂરી ફાઈલ.',
-    phase5Desc: 'તબક્કો ૫: 4-up ફોલ્ડ ઓળખપત્ર, ઓફલાઈન કેમેરા QR ગણતરી અને WhatsApp પ્રવાસ કાર્ડ.',
-    phase6Desc: 'તબક્કો ૬: આવક-જાવક હિસાબ, Excel નિકાસ, Smart Merge બેકઅપ અને ફાઈનલ ઓફલાઈન ચકાસણી.'
+    comingSoonTitle: 'આ વિભાગ ટૂંક સમયમાં ઉપલબ્ધ થશે',
+    rosterDesc: 'કોપી-પેસ્ટ ગ્રીડ, Excel ટેમ્પલેટ અપલોડ, ફોટો ક્રોપ/બલ્ક મેચિંગ અને પ્રવાસ સંમતિ/ફી ટ્રેકર.',
+    tripsDesc: 'દિવસવાર રૂટ બિલ્ડર, શિક્ષક જવાબદારી નિયમો, મહિલા એસ્કોર્ટ ચકાસણી અને પ્રવાસ નકલ.',
+    seatingDesc: 'કુમાર-કન્યા અલગ ઝોન સાથે ઓટો બસ બેઠક વ્યવસ્થા, ટેપ-ટુ-સ્વેપ અને સીટ સ્ટીકર PDF.',
+    pdfDesc: 'SMC ઠરાવ બુક, DEO દરખાસ્ત, પોલીસ/RTO જાણ અને વાહન PDF મર્જર સાથે ગુજરાતી મંજૂરી ફાઈલ.',
+    idqrDesc: '4-up ફોલ્ડ ઓળખપત્ર, ઓફલાઈન કેમેરા QR ગણતરી અને WhatsApp પ્રવાસ કાર્ડ.',
+    accountsDesc: 'અંદાજિત વિરુદ્ધ ખરેખર આવક-જાવક હિસાબ, વાઉચર નોંધ અને PDF/Excel નિકાસ.'
   },
 
   en: {
@@ -212,7 +201,7 @@ export const DICT = {
     lockApp: 'Lock',
     moreMenu: 'More',
     allModules: 'All Modules',
-    phaseBadge: 'Next',
+    soonTag: 'Soon',
 
     tab_dashboard: 'Dashboard',
     tab_settings: 'School & Setup',
@@ -244,12 +233,12 @@ export const DICT = {
     dashAddSchool: 'Edit School Profile',
     dashAddTeacher: 'Add Teacher',
     dashAddVehicle: 'Add Vehicle',
-    dashRoadmapTitle: 'Module Status (Phased Build)',
-    dashRoadmapSub: 'Phase 1 is active now. Remaining modules will activate in Phases 2–6.',
+    dashRoadmapTitle: 'App Modules',
+    dashRoadmapSub: 'Master setup is ready to use; remaining modules are being enabled next.',
     dashDocAlertTitle: 'Vehicle Document Alert',
     dashDocAlertDesc: 'One or more saved vehicles have expired or soon-expiring documents (within 30 days). Check Vehicles.',
-    activeLabel: 'Active',
-    upcomingLabel: 'Upcoming Phase',
+    activeLabel: 'Ready',
+    upcomingLabel: 'Coming Soon',
     maleShort: 'Male',
     femaleShort: 'Female',
     noVehiclesYet: 'No vehicles saved yet',
@@ -382,12 +371,13 @@ export const DICT = {
     reqFieldsError: 'Please fill in all required (*) fields.',
     mobileError: 'Please enter a valid 10-digit mobile number.',
 
-    comingSoonTitle: 'Activates in Next Build Phase',
-    phase2Desc: 'Phase 2: Copy-Paste Grid, Excel template + smart mapper, photo cropper/bulk matcher & consent/fee toggles.',
-    phase3Desc: 'Phase 3: Day-wise route builder, teacher duties + female-escort alerts, auto bus seating & seat sticker PDFs.',
-    phase4Desc: 'Phase 4: Gujarati Approval Packet (DEO proposal, SMC Tharaav Book, Police/RTO letters, PDF attachment merger).',
-    phase5Desc: 'Phase 5: 4-up fold ID cards, offline camera QR headcount + manual fallback & WhatsApp parent trip cards.',
-    phase6Desc: 'Phase 6: Post-trip accounts, Excel export, Smart Merge backup & final offline readiness check.'
+    comingSoonTitle: 'Coming Soon',
+    rosterDesc: 'Copy-Paste Grid, Excel template + smart mapper, photo cropper/bulk matcher & consent/fee toggles.',
+    tripsDesc: 'Day-wise route builder, teacher duty allocation, female-escort checks & quick trip duplicate.',
+    seatingDesc: 'Boys/Girls zone auto-seating, tap-to-swap adjustment, buddy pairing & seat sticker PDFs.',
+    pdfDesc: 'Gujarati Approval Packet (DEO proposal, SMC Tharaav Book, Police/RTO letters & PDF attachment merger).',
+    idqrDesc: '4-up fold ID cards, offline camera QR headcount + manual fallback & WhatsApp parent trip cards.',
+    accountsDesc: 'Estimated vs actual trip ledger, voucher records & one-click PDF/Excel export.'
   }
 };
 
