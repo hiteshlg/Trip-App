@@ -17,9 +17,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Anek+Gujarati:wght@400;500;600;700&family=Noto+Serif+Gujarati:wght@400;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="./app.css" />
+  <link rel="stylesheet" href="./pdf.css" />
   <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -126,13 +128,14 @@
 
   <script type="module">
     import { openDB, requestPersistentStorage } from './db.js';
-    import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setUiLanguage } from './state.js';
+    import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setPdfSubTab, setUiLanguage } from './state.js';
     import { t } from './i18n.js';
     import { escapeHtml, sha256Hex, formatDateIN, summarizeVehicleDocs, openModal } from './utils.js';
     import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
     import { renderRosterView, openStudentModal } from './roster.js';
     import { renderTripsView, openCreateTripModal } from './trips.js';
     import { renderSeatingView } from './seating.js';
+    import { renderPdfPackView } from './pdf-pack.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
@@ -140,7 +143,7 @@
       { id: 'roster',    key: 'tab_roster',    icon: '🎒', ready: true },
       { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: true },
       { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: true },
-      { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: false },
+      { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: true },
       { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: false },
       { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: false }
     ];
@@ -316,6 +319,7 @@
               <div class="btn-row">
                 <button type="button" class="btn btn-primary btn-sm" id="dash-open-trip">🗺️ ${escapeHtml(t('tab_trips'))}</button>
                 <button type="button" class="btn btn-accent btn-sm" id="dash-open-seating">🚌 ${escapeHtml(t('dashPlanSeating'))}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="dash-open-pdf">📄 ${escapeHtml(t('dashApprovalPdf'))}</button>
               </div>
             </div>
             <div class="btn-row">
@@ -444,6 +448,10 @@
         setActiveTab('trips');
       });
       container.querySelector('#dash-open-seating')?.addEventListener('click', () => setActiveTab('seating'));
+      container.querySelector('#dash-open-pdf')?.addEventListener('click', () => {
+        setPdfSubTab('builder');
+        setActiveTab('pdf');
+      });
       container.querySelector('#qa-create-trip')?.addEventListener('click', () => openCreateTripModal());
       container.querySelector('#qa-seating')?.addEventListener('click', () => setActiveTab('seating'));
     }
@@ -491,6 +499,8 @@
         await renderTripsView(main);
       } else if (state.activeTab === 'seating') {
         await renderSeatingView(main);
+      } else if (state.activeTab === 'pdf') {
+        await renderPdfPackView(main);
       } else {
         const tabDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
         renderPlaceholder(main, tabDef);
@@ -562,6 +572,7 @@
     on('settings:subtab', renderCurrentView);
     on('roster:subtab', renderCurrentView);
     on('trips:subtab', renderCurrentView);
+    on('pdf:subtab', renderCurrentView);
     on('lang:changed', renderCurrentView);
     on('state:changed', renderCurrentView);
     on('footer:update', updateChrome);

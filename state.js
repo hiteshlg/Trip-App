@@ -10,6 +10,7 @@ export const state = {
   settingsSubTab: 'school',
   rosterSubTab: 'list',
   tripsSubTab: 'details',
+  pdfSubTab: 'builder',
   unlocked: true,
   online: navigator.onLine,
   swReady: false,
@@ -18,7 +19,9 @@ export const state = {
   vehicles: [],
   students: [],
   trips: [],
-  tripParticipants: []
+  tripParticipants: [],
+  attachments: [],
+  ledger: []
 };
 
 export function on(eventName, handler) {
@@ -70,6 +73,23 @@ export function getActiveTrip() {
   return state.trips.find((tr) => tr.id === id) || null;
 }
 
+async function loadActiveTripScopedStores(tripId) {
+  if (!tripId) {
+    state.tripParticipants = [];
+    state.attachments = [];
+    state.ledger = [];
+    return;
+  }
+  const [parts, atts, ledg] = await Promise.all([
+    dbGetAllByIndex('tripParticipants', 'tripId', tripId),
+    dbGetAllByIndex('attachments', 'tripId', tripId),
+    dbGetAllByIndex('ledger', 'tripId', tripId)
+  ]);
+  state.tripParticipants = parts;
+  state.attachments = atts.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  state.ledger = ledg;
+}
+
 export async function loadInitialState() {
   const [meta, teachers, vehicles, students, trips] = await Promise.all([
     getAllMeta(),
@@ -93,9 +113,7 @@ export async function loadInitialState() {
     await setMeta('activeTripId', state.meta.activeTripId);
   }
 
-  state.tripParticipants = state.meta.activeTripId
-    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
-    : [];
+  await loadActiveTripScopedStores(state.meta.activeTripId);
 
   state.unlocked = !meta.pinHash;
   state.initialized = true;
@@ -132,9 +150,7 @@ export async function refreshTrips() {
     state.meta.activeTripId = state.trips[0].id;
     await setMeta('activeTripId', state.meta.activeTripId);
   }
-  state.tripParticipants = state.meta.activeTripId
-    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
-    : [];
+  await loadActiveTripScopedStores(state.meta.activeTripId);
   emit('state:changed', { scope: 'trips' });
 }
 
@@ -145,12 +161,18 @@ export async function refreshTripParticipants(tripId = state.meta?.activeTripId)
   emit('participants:changed', state.tripParticipants);
 }
 
+export async function refreshAttachments(tripId = state.meta?.activeTripId) {
+  const atts = tripId
+    ? await dbGetAllByIndex('attachments', 'tripId', tripId)
+    : [];
+  state.attachments = atts.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  emit('state:changed', { scope: 'attachments' });
+}
+
 export async function setActiveTrip(tripId) {
   state.meta.activeTripId = tripId || '';
   await setMeta('activeTripId', state.meta.activeTripId);
-  state.tripParticipants = state.meta.activeTripId
-    ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
-    : [];
+  await loadActiveTripScopedStores(state.meta.activeTripId);
   emit('state:changed', { scope: 'activeTrip' });
 }
 
@@ -173,6 +195,11 @@ export function setRosterSubTab(subId) {
 export function setTripsSubTab(subId) {
   state.tripsSubTab = subId;
   emit('trips:subtab', subId);
+}
+
+export function setPdfSubTab(subId) {
+  state.pdfSubTab = subId;
+  emit('pdf:subtab', subId);
 }
 
 export async function setUiLanguage(lang) {

@@ -2052,6 +2052,90 @@ button {
   }
 }
 
+
+/* ==================== APPROVAL PDF PACKET BUILDER ==================== */
+.preset-switch-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.preset-card-btn {
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface-alt);
+  color: var(--primary);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: left;
+  transition: background-color 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+}
+
+.preset-card-btn:active {
+  transform: scale(0.98);
+}
+
+.preset-card-btn.active {
+  background-color: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+  box-shadow: var(--shadow-sm);
+}
+
+.packet-doc-row {
+  align-items: center;
+  padding: 12px 14px;
+}
+
+.packet-doc-row.doc-on {
+  border-color: #B4C8E0;
+  background-color: #FFFFFF;
+}
+
+.packet-doc-row.doc-off {
+  opacity: 0.62;
+  background-color: #F8FAFC;
+}
+
+.packet-doc-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 220px;
+  cursor: pointer;
+}
+
+.att-thumb {
+  width: 46px;
+  height: 46px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--danger-bg);
+  color: var(--danger);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.att-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 640px) {
+  .preset-switch-row {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

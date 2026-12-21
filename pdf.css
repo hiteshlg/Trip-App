@@ -1,0 +1,356 @@
+/* Shala Pravas PWA — Formal Gujarati A4 PDF Sheet Stylesheet
+   Fixed 794px x 1123px (210mm x 297mm @ 96dpi) with strict #hex palette */
+
+.a4-page {
+  width: 794px;
+  height: 1123px;
+  background-color: #FFFFFF;
+  color: #1A2433;
+  padding: 28px 34px 24px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  font-family: 'Anek Gujarati', system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  position: relative;
+  overflow: hidden;
+}
+
+.a4-page.font-serif {
+  font-family: 'Noto Serif Gujarati', 'Anek Gujarati', Georgia, serif;
+}
+
+.a4-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Letterhead Header */
+.pdf-lh-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 2.2px solid #1E3A5F;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+}
+
+.pdf-lh-logo {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.pdf-lh-center {
+  flex: 1;
+  text-align: center;
+}
+
+.pdf-lh-school {
+  font-size: 19px;
+  font-weight: 700;
+  color: #1E3A5F;
+  line-height: 1.25;
+}
+
+.pdf-lh-sub {
+  font-size: 11.5px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.pdf-outward-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #334155;
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.pdf-doc-banner {
+  background-color: #EEF3F9;
+  border: 1.2px solid #1E3A5F;
+  border-radius: 6px;
+  padding: 6px 12px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: #1E3A5F;
+  margin-bottom: 12px;
+}
+
+.pdf-section-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1E3A5F;
+  border-bottom: 1px solid #CBD5E1;
+  padding-bottom: 3px;
+  margin: 10px 0 7px;
+}
+
+.pdf-para {
+  margin: 0 0 8px;
+  text-align: justify;
+  font-size: 13px;
+  line-height: 1.62;
+}
+
+.pdf-list {
+  margin: 4px 0 10px 18px;
+  padding: 0;
+  font-size: 12.8px;
+  line-height: 1.6;
+}
+
+.pdf-list li {
+  margin-bottom: 4px;
+}
+
+/* Tables */
+.pdf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.8px;
+  margin-top: 4px;
+  margin-bottom: 10px;
+}
+
+.pdf-table th,
+.pdf-table td {
+  border: 1px solid #94A3B8;
+  padding: 5px 7px;
+  vertical-align: middle;
+}
+
+.pdf-table th {
+  background-color: #1E3A5F;
+  color: #FFFFFF;
+  font-weight: 700;
+  text-align: center;
+  font-size: 11.5px;
+}
+
+.pdf-table tr.alt-row td {
+  background-color: #F8FAFC;
+}
+
+.pdf-table tr.total-row td {
+  background-color: #EEF3F9;
+  font-weight: 700;
+  color: #1E3A5F;
+}
+
+.pdf-td-center { text-align: center; }
+.pdf-td-right { text-align: right; }
+.pdf-td-left { text-align: left; }
+
+/* Physical SMC Tharaav Book Register Layout */
+.tharaav-register-box {
+  border: 2px solid #1E3A5F;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.tharaav-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background-color: #F1F5F9;
+  border-bottom: 1.5px solid #1E3A5F;
+  font-size: 11.8px;
+}
+
+.tharaav-meta-cell {
+  padding: 6px 9px;
+  border-right: 1px solid #94A3B8;
+}
+
+.tharaav-meta-cell:last-child {
+  border-right: none;
+}
+
+.tharaav-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.tharaav-table th,
+.tharaav-table td {
+  border: 1px solid #64748B;
+  padding: 7px 8px;
+  vertical-align: top;
+}
+
+.tharaav-table th {
+  background-color: #1E3A5F;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+/* Signature Blocks */
+.pdf-sign-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 18px;
+  margin-top: auto;
+  padding-top: 22px;
+}
+
+.pdf-sign-box {
+  min-width: 180px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.pdf-sign-line {
+  border-top: 1px solid #334155;
+  padding-top: 4px;
+  font-weight: 700;
+  color: #1E3A5F;
+}
+
+/* Cover Page Styling */
+.pdf-cover-frame {
+  border: 3px double #1E3A5F;
+  border-radius: 10px;
+  padding: 20px 24px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.pdf-cover-title {
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  color: #1E3A5F;
+  margin: 8px 0 4px;
+}
+
+.pdf-cover-sub {
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: #0F766E;
+  margin-bottom: 12px;
+}
+
+.pdf-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px 14px;
+  background-color: #F8FAFC;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+/* 2-per-A4 Consent Slip Layout */
+.consent-half {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border: 1.2px solid #94A3B8;
+  border-radius: 8px;
+}
+
+.consent-cut-line {
+  border-top: 1.5px dashed #64748B;
+  margin: 12px 0;
+  position: relative;
+  text-align: center;
+  height: 1px;
+}
+
+.consent-cut-label {
+  background-color: #FFFFFF;
+  padding: 0 10px;
+  font-size: 10px;
+  color: #64748B;
+  position: relative;
+  top: -8px;
+}
+
+/* Photo Sheet Grid (4-6 photos on 1 A4 page) */
+.photo-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  margin-top: 8px;
+  flex: 1;
+}
+
+.photo-sheet-card {
+  border: 1.2px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 8px;
+  background-color: #FAFBFD;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.photo-sheet-img {
+  width: 100%;
+  height: 225px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #DCE3EC;
+}
+
+.photo-sheet-grid.grid-6 .photo-sheet-img {
+  height: 185px;
+}
+
+.photo-sheet-cap {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1E3A5F;
+  margin-top: 6px;
+  text-align: center;
+}
+
+/* Footer */
+.pdf-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10.5px;
+  color: #64748B;
+  border-top: 1px solid #CBD5E1;
+  padding-top: 6px;
+  margin-top: 10px;
+}
+
+/* Preview Modal Scaled Viewer */
+.pdf-preview-scaler {
+  width: 100%;
+  overflow-x: auto;
+  background-color: #E2E8F0;
+  padding: 14px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pdf-preview-scaler .a4-page {
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  transform-origin: top center;
+}
