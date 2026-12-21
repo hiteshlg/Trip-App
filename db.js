@@ -1,4 +1,5 @@
-/* Shala Pravas PWA — IndexedDB Layer (shala_pravas_db v1) */
+/* Shala Pravas PWA — IndexedDB Layer (shala_pravas_db v1)
+   Includes binary-safe JSON Backup/Restore & Timestamp Smart Merge */
 
 export const DB_NAME = 'shala_pravas_db';
 export const DB_VERSION = 1;
@@ -221,32 +222,185 @@ export async function getStorageInfo() {
   return info;
 }
 
-// Phase 1 lightweight JSON backup/restore (expanded with Smart Merge in Phase 6)
-export async function exportDatabaseJSON() {
+export async function getStorageBreakdown() {
+  const counts = {};
+  for (const s of STORES) {
+    counts[s] = await dbCount(s);
+  }
+  const atts = await dbGetAll('attachments');
+  let attBytes = 0;
+  let pdfAttCount = 0;
+  for (const a of atts) {
+    attBytes += Number(a.sizeBytes) || 0;
+    if (a.mimeType === 'application/pdf') pdfAttCount++;
+  }
+  return { counts, attBytes, pdfAttCount };
+}
+
+/* ==================== BINARY-SAFE JSON SERIALIZATION & SMART MERGE ==================== */
+function uint8ToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function base64ToUint8(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function serializeRecord(store, rec) {
+  if (store !== 'attachments' || !rec) return rec;
+  const copy = { ...rec };
+  if (copy.pdfBytes instanceof Uint8Array) {
+    copy.pdfBytesB64 = uint8ToBase64(copy.pdfBytes);
+    delete copy.pdfBytes;
+  } else if (copy.pdfBytes && typeof copy.pdfBytes === 'object') {
+    const vals = Object.values(copy.pdfBytes);
+    if (vals.length > 0 && typeof vals[0] === 'number') {
+      copy.pdfBytesB64 = uint8ToBase64(new Uint8Array(vals));
+      delete copy.pdfBytes;
+    }
+  }
+  return copy;
+}
+
+function deserializeRecord(store, rec) {
+  if (store !== 'attachments' || !rec) return rec;
+  const copy = { ...rec };
+  if (typeof copy.pdfBytesB64 === 'string') {
+    copy.pdfBytes = base64ToUint8(copy.pdfBytesB64);
+    delete copy.pdfBytesB64;
+  }
+  return copy;
+}
+
+function recordKey(store, rec) {
+  if (!rec) return '';
+  if (store === 'meta') return String(rec.key || '');
+  if (store === 'tripParticipants') return `${rec.tripId || ''}::${rec.studentId || ''}`;
+  if (store === 'scanLogs') return `${rec.checkpointId || ''}::${rec.studentId || ''}`;
+  return String(rec.id || '');
+}
+
+function recordTimestamp(rec) {
+  return String(rec?.updatedAt || rec?.scannedAt || rec?.createdAt || '');
+}
+
+export async function exportDatabaseJSON({ includePdfProofs = true } = {}) {
   const payload = {
     app: 'shala-pravas',
     schemaVersion: DB_VERSION,
     exportedAt: new Date().toISOString(),
+    includePdfProofs: Boolean(includePdfProofs),
     stores: {}
   };
   for (const store of STORES) {
-    payload.stores[store] = await dbGetAll(store);
+    const rows = await dbGetAll(store);
+    const filtered = (store === 'attachments' && !includePdfProofs)
+      ? rows.filter((r) => r.mimeType !== 'application/pdf')
+      : rows;
+    payload.stores[store] = filtered.map((r) => serializeRecord(store, r));
   }
   return payload;
 }
 
-export async function importDatabaseJSON(payload, { replace = false } = {}) {
+export async function analyzeBackupSmartMerge(payload) {
   if (!payload || payload.app !== 'shala-pravas' || !payload.stores) {
     throw new Error('INVALID_BACKUP');
   }
+  const summary = {
+    exportedAt: payload.exportedAt || '',
+    totalAdd: 0,
+    totalUpdate: 0,
+    totalKeepLocal: 0,
+    byStore: {}
+  };
+
   for (const store of STORES) {
-    if (!Array.isArray(payload.stores[store])) continue;
-    if (replace) {
-      await dbClear(store);
+    const incoming = Array.isArray(payload.stores[store]) ? payload.stores[store] : [];
+    const local = await dbGetAll(store);
+    const localMap = new Map(local.map((r) => [recordKey(store, r), r]));
+
+    let add = 0;
+    let update = 0;
+    let keepLocal = 0;
+
+    for (const item of incoming) {
+      const k = recordKey(store, item);
+      if (!k) continue;
+      // Preserve local PIN hash unless local has none
+      if (store === 'meta' && k === 'pinHash' && localMap.has(k) && localMap.get(k)?.value) {
+        keepLocal++;
+        continue;
+      }
+      const existing = localMap.get(k);
+      if (!existing) {
+        add++;
+      } else {
+        const incTs = recordTimestamp(item);
+        const locTs = recordTimestamp(existing);
+        if (incTs && (!locTs || incTs > locTs)) update++;
+        else keepLocal++;
+      }
     }
-    for (const item of payload.stores[store]) {
-      await dbPut(store, item);
+
+    summary.byStore[store] = { incoming: incoming.length, local: local.length, add, update, keepLocal };
+    summary.totalAdd += add;
+    summary.totalUpdate += update;
+    summary.totalKeepLocal += keepLocal;
+  }
+
+  return summary;
+}
+
+export async function importDatabaseJSON(payload, { mode = 'merge' } = {}) {
+  if (!payload || payload.app !== 'shala-pravas' || !payload.stores) {
+    throw new Error('INVALID_BACKUP');
+  }
+
+  let applied = 0;
+  for (const store of STORES) {
+    const incoming = Array.isArray(payload.stores[store]) ? payload.stores[store] : null;
+    if (!incoming) continue;
+
+    if (mode === 'replace') {
+      await dbClear(store);
+      for (const raw of incoming) {
+        await dbPut(store, deserializeRecord(store, raw));
+        applied++;
+      }
+    } else {
+      // Smart Merge: newer updatedAt wins; preserve existing local PIN hash
+      const local = await dbGetAll(store);
+      const localMap = new Map(local.map((r) => [recordKey(store, r), r]));
+      for (const raw of incoming) {
+        const k = recordKey(store, raw);
+        if (!k) continue;
+        if (store === 'meta' && k === 'pinHash' && localMap.has(k) && localMap.get(k)?.value) {
+          continue;
+        }
+        const existing = localMap.get(k);
+        if (!existing) {
+          await dbPut(store, deserializeRecord(store, raw));
+          applied++;
+        } else {
+          const incTs = recordTimestamp(raw);
+          const locTs = recordTimestamp(existing);
+          if (incTs && (!locTs || incTs > locTs)) {
+            await dbPut(store, deserializeRecord(store, raw));
+            applied++;
+          }
+        }
+      }
     }
   }
-  return true;
+  return { applied };
 }

@@ -4,11 +4,14 @@ import {
   setMeta,
   dbPut,
   dbDelete,
+  dbGetAll,
   getStorageInfo,
+  getStorageBreakdown,
   exportDatabaseJSON,
+  analyzeBackupSmartMerge,
   importDatabaseJSON
 } from './db.js';
-import { state, refreshMasterLists, setSettingsSubTab, emit } from './state.js';
+import { state, loadInitialState, refreshMasterLists, setSettingsSubTab, emit } from './state.js';
 import { t } from './i18n.js';
 import {
   escapeHtml,
@@ -749,7 +752,7 @@ export function openVehicleModal(existing = null) {
 /* ==================== 4. PREFERENCES, PIN & STORAGE TAB ==================== */
 async function renderPrefsTab(panel) {
   const m = state.meta;
-  const storage = await getStorageInfo();
+  const [storage, breakdown] = await Promise.all([getStorageInfo(), getStorageBreakdown()]);
   const hasPin = Boolean(m.pinHash);
   const pct = storage.quota > 0 ? Math.min(100, Math.round((storage.usage / storage.quota) * 100)) : 0;
 
@@ -846,7 +849,7 @@ async function renderPrefsTab(panel) {
           </span>
         </div>
 
-        <div style="margin-bottom:14px;">
+        <div style="margin-bottom:12px;">
           <div style="display:flex; justify-content:space-between; font-size:12.5px; color:#526277; margin-bottom:5px;">
             <span>${formatBytes(storage.usage)}</span>
             <span>${storage.quota ? formatBytes(storage.quota) : 'IndexedDB'}</span>
@@ -854,12 +857,25 @@ async function renderPrefsTab(panel) {
           <div class="meter-track"><div class="meter-fill" style="width:${Math.max(2, pct)}%;"></div></div>
         </div>
 
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-json">${escapeHtml(t('exportBackup'))}</button>
-          <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-            ${escapeHtml(t('importBackup'))}
+        <div class="btn-row" style="margin-bottom:12px;">
+          <span class="badge badge-neutral">🎒 ${breakdown.counts.students || 0}</span>
+          <span class="badge badge-neutral">🗺️ ${breakdown.counts.trips || 0}</span>
+          <span class="badge badge-neutral">📎 ${breakdown.counts.attachments || 0} (${formatBytes(breakdown.attBytes)})</span>
+          <span class="badge badge-neutral">💰 ${breakdown.counts.ledger || 0}</span>
+        </div>
+
+        <div class="btn-row" style="margin-bottom:10px;">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-export-json">⬇ ${escapeHtml(t('exportFullBackup'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-export-light">⬇ ${escapeHtml(t('exportLightBackup'))}</button>
+          <label class="btn btn-accent btn-sm" style="cursor:pointer;">
+            📥 ${escapeHtml(t('importBackup'))}
             <input type="file" id="input-import-json" accept="application/json,.json" class="hidden" />
           </label>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-clean-old-pdfs">🧹 ${escapeHtml(t('cleanOldProofsBtn'))}</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-check-update">🔄 ${escapeHtml(t('refreshCacheBtn'))}</button>
         </div>
       </div>
     </div>
@@ -893,13 +909,17 @@ async function renderPrefsTab(panel) {
   panel.querySelector('#btn-change-pin')?.addEventListener('click', () => openPinSetupModal('change'));
   panel.querySelector('#btn-remove-pin')?.addEventListener('click', () => openPinSetupModal('remove'));
 
-  panel.querySelector('#btn-export-json')?.addEventListener('click', async () => {
-    const data = await exportDatabaseJSON();
+  const triggerBackupDownload = async (includePdfProofs) => {
+    const data = await exportDatabaseJSON({ includePdfProofs });
     const dateStamp = new Date().toISOString().slice(0, 10);
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    downloadBlob(blob, `ShalaPravas_Backup_${dateStamp}.json`);
+    const tag = includePdfProofs ? 'Full' : 'Light';
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    downloadBlob(blob, `ShalaPravas_${tag}_Backup_${dateStamp}.json`);
     showToast(t('backupExported'), 'success');
-  });
+  };
+
+  panel.querySelector('#btn-export-json')?.addEventListener('click', () => triggerBackupDownload(true));
+  panel.querySelector('#btn-export-light')?.addEventListener('click', () => triggerBackupDownload(false));
 
   panel.querySelector('#input-import-json')?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
@@ -907,14 +927,49 @@ async function renderPrefsTab(panel) {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      await importDatabaseJSON(parsed, { replace: false });
-      await refreshMasterLists();
-      emit('footer:update');
-      showToast(t('backupRestored'), 'success');
+      const summary = await analyzeBackupSmartMerge(parsed);
+      openSmartMergeBackupModal(parsed, summary);
     } catch {
       showToast(t('backupInvalid'), 'danger');
     } finally {
       e.target.value = '';
+    }
+  });
+
+  panel.querySelector('#btn-clean-old-pdfs')?.addEventListener('click', async () => {
+    const completedIds = new Set(state.trips.filter((tr) => tr.status === 'completed').map((tr) => tr.id));
+    const allAtts = await dbGetAll('attachments');
+    const removable = allAtts.filter((a) => completedIds.has(a.tripId) && a.mimeType === 'application/pdf');
+    if (removable.length === 0) {
+      showToast(t('cleanOldProofsNone'), 'info');
+      return;
+    }
+    const ok = await confirmDialog({
+      title: t('cleanOldProofsBtn'),
+      message: `${removable.length} — ${t('cleanOldProofsConfirm')}`,
+      confirmLabel: t('delete'),
+      cancelLabel: t('cancel')
+    });
+    if (!ok) return;
+    for (const a of removable) {
+      await dbDelete('attachments', a.id);
+    }
+    await loadInitialState();
+    showToast(`${removable.length} ${t('cleanOldProofsDone')}`, 'success');
+  });
+
+  panel.querySelector('#btn-check-update')?.addEventListener('click', async () => {
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        for (const r of regs) {
+          await r.update();
+          if (r.waiting) r.waiting.postMessage({ type: 'SKIP_WAITING' });
+        }
+      }
+      showToast(t('refreshCacheDone'), 'success');
+    } catch {
+      showToast(t('refreshCacheDone'), 'info');
     }
   });
 }
@@ -980,6 +1035,86 @@ function openPinSetupModal(mode) {
         await refreshMasterLists();
         close();
         showToast(t('pinSaved'), 'success');
+      });
+    }
+  });
+}
+
+function openSmartMergeBackupModal(parsed, summary) {
+  const storeLabels = {
+    meta: 'શાળા અને સેટિંગ્સ',
+    teachers: 'શિક્ષકો',
+    vehicles: 'વાહનો',
+    students: 'વિદ્યાર્થીઓ',
+    trips: 'પ્રવાસો',
+    tripParticipants: 'સહભાગી / ફી / બેઠક',
+    attachments: 'PDF અને ફોટો જોડાણો',
+    checkpoints: 'QR ચેકપોઇન્ટ',
+    scanLogs: 'QR સ્કેન લોગ',
+    ledger: 'હિસાબ નોંધો'
+  };
+
+  openModal({
+    title: t('smartMergeModalTitle'),
+    wide: true,
+    bodyHtml: `
+      <p class="card-subtitle" style="margin:0 0 12px;">${escapeHtml(t('smartMergeSummaryIntro'))}</p>
+      <div class="btn-row" style="margin-bottom:14px;">
+        <span class="badge badge-success">+ ${escapeHtml(t('smartMergeNewCount'))}: ${summary.totalAdd}</span>
+        <span class="badge badge-primary">↻ ${escapeHtml(t('smartMergeUpdCount'))}: ${summary.totalUpdate}</span>
+        <span class="badge badge-neutral">✓ ${escapeHtml(t('smartMergeKeepCount'))}: ${summary.totalKeepLocal}</span>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ડેટા વિભાગ</th>
+              <th style="text-align:center;">ફાઈલમાં</th>
+              <th style="text-align:center;">+ નવા</th>
+              <th style="text-align:center;">↻ અપડેટ</th>
+              <th style="text-align:center;">યથાવત</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${Object.entries(summary.byStore).map(([k, s]) => `
+              <tr>
+                <td><strong>${escapeHtml(storeLabels[k] || k)}</strong></td>
+                <td style="text-align:center;">${s.incoming}</td>
+                <td style="text-align:center; color:#15803D; font-weight:700;">${s.add}</td>
+                <td style="text-align:center; color:#1E3A5F; font-weight:700;">${s.update}</td>
+                <td style="text-align:center; color:#64748B;">${s.keepLocal}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `,
+    footerHtml: `
+      <button type="button" class="btn btn-secondary" id="smg-cancel">${escapeHtml(t('cancel'))}</button>
+      <button type="button" class="btn btn-danger" id="smg-replace">${escapeHtml(t('fullReplaceApplyBtn'))}</button>
+      <button type="button" class="btn btn-primary" id="smg-merge">🔄 ${escapeHtml(t('smartMergeApplyBtn'))}</button>
+    `,
+    onMount: (host, close) => {
+      host.querySelector('#smg-cancel').addEventListener('click', close);
+      host.querySelector('#smg-merge').addEventListener('click', async () => {
+        await importDatabaseJSON(parsed, { mode: 'merge' });
+        await loadInitialState();
+        emit('footer:update');
+        close();
+        showToast(t('backupRestored'), 'success');
+      });
+      host.querySelector('#smg-replace').addEventListener('click', async () => {
+        const ok = await confirmDialog({
+          title: t('fullReplaceApplyBtn'),
+          message: t('fullReplaceConfirm'),
+          confirmLabel: t('fullReplaceApplyBtn'),
+          cancelLabel: t('cancel')
+        });
+        if (!ok) return;
+        await importDatabaseJSON(parsed, { mode: 'replace' });
+        await loadInitialState();
+        emit('footer:update');
+        showToast(t('backupRestored'), 'success');
       });
     }
   });

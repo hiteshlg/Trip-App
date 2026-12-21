@@ -139,6 +139,7 @@
     import { renderSeatingView } from './seating.js';
     import { renderPdfPackView } from './pdf-pack.js';
     import { renderIdQrView, stopActiveCamera } from './id-qr.js';
+    import { renderAccountsView } from './accounts.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
@@ -148,7 +149,7 @@
       { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: true },
       { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: true },
       { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: true },
-      { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: false }
+      { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: true }
     ];
 
     const MOBILE_PRIMARY = [
@@ -325,6 +326,7 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="dash-open-pdf">📄 ${escapeHtml(t('dashApprovalPdf'))}</button>
                 <button type="button" class="btn btn-primary btn-sm" id="dash-live-qr" style="background-color:#B45309;">📷 ${escapeHtml(t('dashLiveTourMode'))}</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="dash-open-wa">💬 ${escapeHtml(t('dashWaCards'))}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="dash-open-acc">💰 ${escapeHtml(t('dashAccountsBtn'))}</button>
               </div>
             </div>
             <div class="btn-row">
@@ -402,12 +404,12 @@
           </div>
           <div class="roadmap-list">
             ${TABS.map((tab) => `
-              <div class="roadmap-item ${tab.ready ? 'ready' : ''}">
+              <button type="button" class="roadmap-item ${tab.ready ? 'ready' : ''}" data-jump-tab="${tab.id}" style="width:100%; text-align:left; font-family:inherit; cursor:pointer;">
                 <span>${tab.icon} <strong>${escapeHtml(t(tab.key))}</strong></span>
                 <span class="badge ${tab.ready ? 'badge-success' : 'badge-neutral'}">
                   ${escapeHtml(tab.ready ? t('activeLabel') : t('upcomingLabel'))}
                 </span>
-              </div>
+              </button>
             `).join('')}
           </div>
         </div>
@@ -465,8 +467,12 @@
         setIdqrSubTab('whatsapp');
         setActiveTab('idqr');
       });
+      container.querySelector('#dash-open-acc')?.addEventListener('click', () => setActiveTab('accounts'));
       container.querySelector('#qa-create-trip')?.addEventListener('click', () => openCreateTripModal());
       container.querySelector('#qa-seating')?.addEventListener('click', () => setActiveTab('seating'));
+      container.querySelectorAll('[data-jump-tab]').forEach((b) => {
+        b.addEventListener('click', () => setActiveTab(b.dataset.jumpTab));
+      });
     }
 
     function renderPlaceholder(container, tabDef) {
@@ -519,6 +525,8 @@
         await renderPdfPackView(main);
       } else if (state.activeTab === 'idqr') {
         await renderIdQrView(main);
+      } else if (state.activeTab === 'accounts') {
+        await renderAccountsView(main);
       } else {
         const tabDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
         renderPlaceholder(main, tabDef);
@@ -594,6 +602,7 @@
     on('idqr:subtab', renderCurrentView);
     on('lang:changed', renderCurrentView);
     on('state:changed', renderCurrentView);
+    on('state:loaded', renderCurrentView);
     on('footer:update', updateChrome);
 
     async function boot() {

@@ -195,6 +195,14 @@ export async function refreshCheckpointsAndScans(tripId = state.meta?.activeTrip
   }
 }
 
+
+export async function refreshLedger(tripId = state.meta?.activeTripId) {
+  state.ledger = tripId
+    ? await dbGetAllByIndex('ledger', 'tripId', tripId)
+    : [];
+  emit('state:changed', { scope: 'ledger' });
+}
+
 export async function setActiveTrip(tripId) {
   state.meta.activeTripId = tripId || '';
   await setMeta('activeTripId', state.meta.activeTripId);
