@@ -22,6 +22,8 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -128,7 +130,7 @@
 
   <script type="module">
     import { openDB, requestPersistentStorage } from './db.js';
-    import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setPdfSubTab, setUiLanguage } from './state.js';
+    import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setPdfSubTab, setIdqrSubTab, setUiLanguage } from './state.js';
     import { t } from './i18n.js';
     import { escapeHtml, sha256Hex, formatDateIN, summarizeVehicleDocs, openModal } from './utils.js';
     import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
@@ -136,6 +138,7 @@
     import { renderTripsView, openCreateTripModal } from './trips.js';
     import { renderSeatingView } from './seating.js';
     import { renderPdfPackView } from './pdf-pack.js';
+    import { renderIdQrView, stopActiveCamera } from './id-qr.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
@@ -144,7 +147,7 @@
       { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: true },
       { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: true },
       { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: true },
-      { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: false },
+      { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: true },
       { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: false }
     ];
 
@@ -320,6 +323,8 @@
                 <button type="button" class="btn btn-primary btn-sm" id="dash-open-trip">🗺️ ${escapeHtml(t('tab_trips'))}</button>
                 <button type="button" class="btn btn-accent btn-sm" id="dash-open-seating">🚌 ${escapeHtml(t('dashPlanSeating'))}</button>
                 <button type="button" class="btn btn-secondary btn-sm" id="dash-open-pdf">📄 ${escapeHtml(t('dashApprovalPdf'))}</button>
+                <button type="button" class="btn btn-primary btn-sm" id="dash-live-qr" style="background-color:#B45309;">📷 ${escapeHtml(t('dashLiveTourMode'))}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="dash-open-wa">💬 ${escapeHtml(t('dashWaCards'))}</button>
               </div>
             </div>
             <div class="btn-row">
@@ -452,6 +457,14 @@
         setPdfSubTab('builder');
         setActiveTab('pdf');
       });
+      container.querySelector('#dash-live-qr')?.addEventListener('click', () => {
+        setIdqrSubTab('scanner');
+        setActiveTab('idqr');
+      });
+      container.querySelector('#dash-open-wa')?.addEventListener('click', () => {
+        setIdqrSubTab('whatsapp');
+        setActiveTab('idqr');
+      });
       container.querySelector('#qa-create-trip')?.addEventListener('click', () => openCreateTripModal());
       container.querySelector('#qa-seating')?.addEventListener('click', () => setActiveTab('seating'));
     }
@@ -489,6 +502,9 @@
       void main.offsetWidth; // trigger smooth view transition
       main.classList.add('view-animate');
 
+      if (state.activeTab !== 'idqr') {
+        stopActiveCamera();
+      }
       if (state.activeTab === 'dashboard') {
         renderDashboard(main);
       } else if (state.activeTab === 'settings') {
@@ -501,6 +517,8 @@
         await renderSeatingView(main);
       } else if (state.activeTab === 'pdf') {
         await renderPdfPackView(main);
+      } else if (state.activeTab === 'idqr') {
+        await renderIdQrView(main);
       } else {
         const tabDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
         renderPlaceholder(main, tabDef);
@@ -573,6 +591,7 @@
     on('roster:subtab', renderCurrentView);
     on('trips:subtab', renderCurrentView);
     on('pdf:subtab', renderCurrentView);
+    on('idqr:subtab', renderCurrentView);
     on('lang:changed', renderCurrentView);
     on('state:changed', renderCurrentView);
     on('footer:update', updateChrome);

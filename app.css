@@ -2136,6 +2136,174 @@ button {
   }
 }
 
+
+/* ==================== LIVE QR SCANNER, HEADCOUNT & WHATSAPP ==================== */
+.headcount-banner {
+  background: linear-gradient(135deg, #EEF3F9 0%, #E6F4F1 100%);
+  border: 1.5px solid #B4C8E0;
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.headcount-banner.all-ok {
+  background: linear-gradient(135deg, #EAF8EE 0%, #E6F4F1 100%);
+  border-color: #86EFAC;
+}
+
+.headcount-numbers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.hc-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.hc-big {
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--primary);
+  line-height: 1.1;
+}
+
+.hc-big span {
+  font-size: 19px;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.qr-camera-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.qr-viewport-wrap {
+  width: 100%;
+  max-width: 420px;
+  aspect-ratio: 4 / 3;
+  background-color: #0F172A;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  position: relative;
+  border: 2px solid var(--primary);
+  box-shadow: var(--shadow-md);
+}
+
+.qr-viewport-wrap.idle {
+  max-height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #1E3A5F 0%, #0F4C5C 100%);
+}
+
+.qr-video-el {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.qr-viewport-wrap.idle .qr-video-el,
+.qr-viewport-wrap.idle .qr-reticle {
+  display: none;
+}
+
+.qr-reticle {
+  position: absolute;
+  inset: 16% 22%;
+  border: 2.5px solid #2DD4BF;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.36);
+  pointer-events: none;
+}
+
+/* Live Scan Feedback Banner */
+.qr-feedback-card {
+  border-radius: var(--radius-md);
+  padding: 13px 16px;
+  margin-bottom: 14px;
+  border: 1.5px solid transparent;
+  animation: modalPopIn 0.22s ease both;
+}
+
+.qr-fb-valid {
+  background-color: var(--success-bg);
+  border-color: #86EFAC;
+  color: #14532D;
+}
+
+.qr-fb-warn {
+  background-color: var(--warning-bg);
+  border-color: #F4D299;
+  color: #78350F;
+}
+
+.qr-fb-danger {
+  background-color: var(--danger-bg);
+  border-color: #FCA5A5;
+  color: #7F1D1D;
+}
+
+.qr-fb-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.qr-fb-detail {
+  font-size: 13.5px;
+  margin-top: 3px;
+}
+
+.missing-stu-card {
+  border-left: 4px solid var(--danger);
+  align-items: center;
+}
+
+/* WhatsApp Broadcast Preset Grid */
+.wa-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.wa-preset-btn {
+  border: 1.5px solid var(--border-strong);
+  background-color: var(--surface-alt);
+  color: var(--primary);
+  border-radius: 10px;
+  padding: 10px 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+.wa-preset-btn:active {
+  transform: scale(0.96);
+}
+
+.wa-preset-btn.active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+@media (max-width: 640px) {
+  .wa-chip-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

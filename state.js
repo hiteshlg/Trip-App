@@ -11,6 +11,7 @@ export const state = {
   rosterSubTab: 'list',
   tripsSubTab: 'details',
   pdfSubTab: 'builder',
+  idqrSubTab: 'idcards',
   unlocked: true,
   online: navigator.onLine,
   swReady: false,
@@ -21,6 +22,8 @@ export const state = {
   trips: [],
   tripParticipants: [],
   attachments: [],
+  checkpoints: [],
+  scanLogs: [],
   ledger: []
 };
 
@@ -77,16 +80,22 @@ async function loadActiveTripScopedStores(tripId) {
   if (!tripId) {
     state.tripParticipants = [];
     state.attachments = [];
+    state.checkpoints = [];
+    state.scanLogs = [];
     state.ledger = [];
     return;
   }
-  const [parts, atts, ledg] = await Promise.all([
+  const [parts, atts, cps, scans, ledg] = await Promise.all([
     dbGetAllByIndex('tripParticipants', 'tripId', tripId),
     dbGetAllByIndex('attachments', 'tripId', tripId),
+    dbGetAllByIndex('checkpoints', 'tripId', tripId),
+    dbGetAllByIndex('scanLogs', 'tripId', tripId),
     dbGetAllByIndex('ledger', 'tripId', tripId)
   ]);
   state.tripParticipants = parts;
   state.attachments = atts.sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+  state.checkpoints = cps.sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0));
+  state.scanLogs = scans;
   state.ledger = ledg;
 }
 
@@ -169,6 +178,23 @@ export async function refreshAttachments(tripId = state.meta?.activeTripId) {
   emit('state:changed', { scope: 'attachments' });
 }
 
+export async function refreshCheckpointsAndScans(tripId = state.meta?.activeTripId, silent = false) {
+  if (!tripId) {
+    state.checkpoints = [];
+    state.scanLogs = [];
+  } else {
+    const [cps, scans] = await Promise.all([
+      dbGetAllByIndex('checkpoints', 'tripId', tripId),
+      dbGetAllByIndex('scanLogs', 'tripId', tripId)
+    ]);
+    state.checkpoints = cps.sort((a, b) => (Number(a.seq) || 0) - (Number(b.seq) || 0));
+    state.scanLogs = scans;
+  }
+  if (!silent) {
+    emit('state:changed', { scope: 'scans' });
+  }
+}
+
 export async function setActiveTrip(tripId) {
   state.meta.activeTripId = tripId || '';
   await setMeta('activeTripId', state.meta.activeTripId);
@@ -200,6 +226,11 @@ export function setTripsSubTab(subId) {
 export function setPdfSubTab(subId) {
   state.pdfSubTab = subId;
   emit('pdf:subtab', subId);
+}
+
+export function setIdqrSubTab(subId) {
+  state.idqrSubTab = subId;
+  emit('idqr:subtab', subId);
 }
 
 export async function setUiLanguage(lang) {
