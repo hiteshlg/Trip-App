@@ -11,6 +11,7 @@ import {
 } from './state.js';
 import { t } from './i18n.js';
 import {
+  APP_CREDIT,
   escapeHtml,
   uid,
   cleanMobile,
@@ -519,7 +520,7 @@ async function exportIdCardsPdf(trip, studentsList, pMap, busMap, assignedBuses,
     setProg(t('generatingPdfMsg'), 5);
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
-    const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+    const credit = APP_CREDIT;
     const cardData = studentsList.map((st) => {
       const p = pMap.get(st.id);
       const bus = p?.busId ? busMap.get(p.busId) : assignedBuses[0] || null;
@@ -548,7 +549,7 @@ async function exportIdCardsPdf(trip, studentsList, pMap, busMap, assignedBuses,
 
         a4Pages.push(`
           <div class="a4-page" style="padding:22px 24px;">
-            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; justify-content:space-between; margin-bottom:8px;">
+            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
               <span>🪪 પ્રવાસ ઓળખપત્ર — આગળનો ભાગ (Front)</span>
               <span>${escapeHtml(trip.title || '')}</span>
             </div>
@@ -558,7 +559,7 @@ async function exportIdCardsPdf(trip, studentsList, pMap, busMap, assignedBuses,
         `);
         a4Pages.push(`
           <div class="a4-page" style="padding:22px 24px;">
-            <div style="font-size:11.5px; font-weight:700; color:#0F766E; display:flex; justify-content:space-between; margin-bottom:8px;">
+            <div style="font-size:11.5px; font-weight:700; color:#0F766E; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
               <span>🪪 પ્રવાસ ઓળખપત્ર — પાછળનો ભાગ (Back — Duplex Mirrored)</span>
               <span>${escapeHtml(trip.title || '')}</span>
             </div>
@@ -573,7 +574,7 @@ async function exportIdCardsPdf(trip, studentsList, pMap, busMap, assignedBuses,
         const chunk = cardData.slice(start, start + 4);
         a4Pages.push(`
           <div class="a4-page" style="padding:20px 22px;">
-            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; justify-content:space-between; margin-bottom:8px;">
+            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
               <span>🪪 પ્રવાસ સલામતી ઓળખપત્ર (વચ્ચેથી વાળીને લેમિનેટ કરો — 4-up)</span>
               <span>${escapeHtml(trip.title || '')}</span>
             </div>

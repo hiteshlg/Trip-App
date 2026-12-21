@@ -11,6 +11,7 @@ import {
 } from './state.js';
 import { t } from './i18n.js';
 import {
+  APP_CREDIT,
   escapeHtml,
   formatDateIN,
   toGuDigits,
@@ -781,7 +782,7 @@ function buildGujaratiPdfHeaderHtml(titleText, subtitleText) {
 }
 
 async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) {
-  const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+  const credit = APP_CREDIT;
   const fontFamily = "'Anek Gujarati', sans-serif";
 
   let boyCnt = 0, girlCnt = 0, tchCnt = 0;
@@ -813,7 +814,7 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
       sub = `ધો. ${st?.std || ''}${st?.div ? `-${st.div}` : ''}`;
     }
     return `
-      <div style="background:${bg}; border:1.5px solid ${border}; border-radius:6px; padding:4px 5px; min-height:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;">
+      <div style="background:${bg}; border:1.5px solid ${border}; border-radius:6px; padding:3px 5px 6px; min-height:46px; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; line-height:1.18; box-sizing:border-box;">
         <div style="font-size:10px; font-weight:700; color:${color}; line-height:1.1;">સીટ ${toGuDigits(seatObj.seatNo)}</div>
         <div style="font-size:10.5px; font-weight:700; color:#1A2433; line-height:1.2; margin-top:2px; word-break:break-word;">${escapeHtml(label)}</div>
         ${sub ? `<div style="font-size:9px; color:#526277; line-height:1.1; margin-top:1px;">${escapeHtml(sub)}</div>` : ''}
@@ -828,7 +829,7 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
         `${trip.title} | તારીખ: ${formatDateIN(trip.startDate)} | ડ્રાઇવર: ${bus.driverName || '—'} ${bus.driverMobile ? `(${bus.driverMobile})` : ''}`
       )}
 
-      <div style="display:flex; justify-content:space-between; align-items:center; background:#F0F4F8; border:1px solid #DCE3EC; border-radius:8px; padding:7px 12px; margin-bottom:10px; font-size:11.5px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; background:#F0F4F8; border:1px solid #DCE3EC; border-radius:8px; padding:5px 12px 8px; margin-bottom:10px; font-size:11.5px; line-height:1.2;">
         <span><strong>કુલ ક્ષમતા:</strong> ${toGuDigits(layout.capacity)}</span>
         <span style="color:#1E3A5F;">■ <strong>કુમાર:</strong> ${toGuDigits(boyCnt)}</span>
         <span style="color:#0F766E;">■ <strong>કન્યા:</strong> ${toGuDigits(girlCnt)}</span>
@@ -837,16 +838,16 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
 
       <div style="flex:1; border:2px solid #1E3A5F; border-radius:14px; padding:12px 14px; background:#FAFBFD; display:flex; flex-direction:column;">
         <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1.5px dashed #94A3B8; padding-bottom:8px; margin-bottom:10px; font-size:11.5px; font-weight:700;">
-          <span style="background:#E6F4F1; color:#0F766E; padding:3px 10px; border-radius:6px;">🚪 પ્રવેશ દ્વાર (ડાબી બાજુ)</span>
+          <span style="display:inline-flex; align-items:center; justify-content:center; background:#E6F4F1; color:#0F766E; padding:3px 10px 6px; border-radius:6px; line-height:1.15;">🚪 પ્રવેશ દ્વાર (ડાબી બાજુ)</span>
           <span style="color:#1E3A5F;">આગળનો ભાગ (${escapeHtml(bus.regNo)})</span>
-          <span style="background:#1E3A5F; color:#FFFFFF; padding:3px 10px; border-radius:6px;">☸️ ડ્રાઇવર (જમણી બાજુ)</span>
+          <span style="display:inline-flex; align-items:center; justify-content:center; background:#1E3A5F; color:#FFFFFF; padding:3px 10px 6px; border-radius:6px; line-height:1.15;">☸️ ડ્રાઇવર (જમણી બાજુ)</span>
         </div>
 
         <div style="display:flex; flex-direction:column; gap:6px; flex:1; justify-content:space-between;">
           ${layout.rows.map((row) => `
             <div style="display:grid; grid-template-columns: repeat(${layout.leftCols}, minmax(0, 1fr)) 22px repeat(${layout.rightCols}, minmax(0, 1fr)); gap:6px; align-items:stretch;">
               ${row.left.map((s) => seatCellHtml(s)).join('')}
-              <div style="display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#94A3B8; background:#EEF2F6; border-radius:4px;">${toGuDigits(row.rowIndex + 1)}</div>
+              <div style="display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:#94A3B8; background:#EEF2F6; border-radius:4px; padding-bottom:2px; line-height:1.1;">${toGuDigits(row.rowIndex + 1)}</div>
               ${row.right.map((s) => seatCellHtml(s)).join('')}
             </div>
           `).join('')}
@@ -860,7 +861,7 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
         </div>
       </div>
 
-      <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#64748B; margin-top:10px; padding-top:6px; border-top:1px solid #DCE3EC;">
+      <div style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; line-height:1.2; color:#64748B; margin-top:10px; padding:5px 0 3px; border-top:1px solid #DCE3EC;">
         <span>${escapeHtml(credit)}</span>
         <span>પૃષ્ઠ ૧</span>
       </div>
@@ -909,32 +910,32 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
           `${trip.title} | તારીખ: ${formatDateIN(trip.startDate)}`
         )}
 
-        <table style="width:100%; border-collapse:collapse; font-size:12px; margin-top:6px;">
+        <table class="pdf-table" style="font-size:12px; margin-top:6px;">
           <thead>
             <tr style="background:#1E3A5F; color:#FFFFFF;">
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:center; width:56px;">સીટ નં.</th>
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:left;">વિદ્યાર્થી / શિક્ષકનું નામ</th>
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:center; width:64px;">ધોરણ</th>
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:center; width:64px;">જાતિ</th>
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:left;">જોડીદાર (Buddy)</th>
-              <th style="border:1px solid #1E3A5F; padding:6px; text-align:center; width:96px;">મોબાઈલ</th>
+              <th style="width:56px; text-align:center;">સીટ નં.</th>
+              <th style="text-align:left;">વિદ્યાર્થી / શિક્ષકનું નામ</th>
+              <th style="width:64px; text-align:center;">ધોરણ</th>
+              <th style="width:64px; text-align:center;">જાતિ</th>
+              <th style="text-align:left;">જોડીદાર (Buddy)</th>
+              <th style="width:96px; text-align:center;">મોબાઈલ</th>
             </tr>
           </thead>
           <tbody>
             ${chunk.map((r, i) => `
               <tr style="background:${i % 2 === 0 ? '#FFFFFF' : '#F8FAFC'};">
-                <td style="border:1px solid #CBD5E1; padding:6px; text-align:center; font-weight:700; color:#1E3A5F;">${toGuDigits(r.seatNo)}</td>
-                <td style="border:1px solid #CBD5E1; padding:6px; font-weight:600;">${escapeHtml(r.name)}</td>
-                <td style="border:1px solid #CBD5E1; padding:6px; text-align:center;">${escapeHtml(r.std)}</td>
-                <td style="border:1px solid #CBD5E1; padding:6px; text-align:center;">${escapeHtml(r.gender)}</td>
-                <td style="border:1px solid #CBD5E1; padding:6px;">${escapeHtml(r.buddy)}</td>
-                <td style="border:1px solid #CBD5E1; padding:6px; text-align:center;">${escapeHtml(r.mobile)}</td>
+                <td style="text-align:center; font-weight:700; color:#1E3A5F;">${toGuDigits(r.seatNo)}</td>
+                <td style="font-weight:600;">${escapeHtml(r.name)}</td>
+                <td style="text-align:center;">${escapeHtml(r.std)}</td>
+                <td style="text-align:center;">${escapeHtml(r.gender)}</td>
+                <td>${escapeHtml(r.buddy)}</td>
+                <td style="text-align:center;">${escapeHtml(r.mobile)}</td>
               </tr>
             `).join('')}
           </tbody>
         </table>
 
-        <div style="margin-top:auto; display:flex; justify-content:space-between; font-size:10.5px; color:#64748B; padding-top:8px; border-top:1px solid #DCE3EC;">
+        <div style="margin-top:auto; display:flex; justify-content:space-between; align-items:center; font-size:10.5px; line-height:1.2; color:#64748B; padding:6px 0 3px; border-top:1px solid #DCE3EC;">
           <span>${escapeHtml(credit)}</span>
           <span>પૃષ્ઠ ${toGuDigits(pageNum)}</span>
         </div>
@@ -947,7 +948,7 @@ async function exportBusMapPdf(trip, bus, layout, busMap, stuMap, tchMap, pMap) 
 }
 
 async function exportSeatStickersPdf(trip, bus, layout, busMap, stuMap, tchMap) {
-  const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+  const credit = APP_CREDIT;
   const schoolName = state.meta?.schoolProfile?.name || 'શાળા પ્રવાસ';
   const fontFamily = "'Anek Gujarati', sans-serif";
 
@@ -989,22 +990,22 @@ async function exportSeatStickersPdf(trip, bus, layout, busMap, stuMap, tchMap) 
 
         <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:repeat(6, 162px); gap:8px; flex:1;">
           ${chunk.map((item) => `
-            <div style="border:1.5px dashed #94A3B8; border-radius:10px; padding:8px; background:#FFFFFF; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-sizing:border-box;">
+            <div style="border:1.5px dashed #94A3B8; border-radius:10px; padding:6px 8px 9px; background:#FFFFFF; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; box-sizing:border-box; line-height:1.2;">
               <div style="font-size:9.5px; color:#526277; font-weight:600; line-height:1.2; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(schoolName)}</div>
               <div style="display:flex; align-items:center; justify-content:center; gap:6px; margin:5px 0 4px;">
-                <span style="background:${item.accent}; color:#FFFFFF; font-size:18px; font-weight:700; padding:2px 12px; border-radius:8px; line-height:1.25;">સીટ ${toGuDigits(item.seatNo)}</span>
+                <span style="display:inline-flex; align-items:center; justify-content:center; background:${item.accent}; color:#FFFFFF; font-size:17px; font-weight:700; padding:3px 12px 7px; border-radius:8px; line-height:1.15;">સીટ ${toGuDigits(item.seatNo)}</span>
               </div>
               <div style="font-size:13px; font-weight:700; color:#1A2433; line-height:1.25; margin-top:2px; word-break:break-word;">${escapeHtml(item.name)}</div>
               <div style="font-size:10.5px; color:#526277; margin-top:2px;">${escapeHtml(item.sub)}</div>
               <div style="margin-top:4px; display:flex; align-items:center; justify-content:center; gap:5px;">
-                <span style="background:${item.bg}; color:${item.accent}; font-size:10px; font-weight:700; padding:1px 8px; border-radius:99px;">${escapeHtml(item.tag)}</span>
+                <span style="display:inline-flex; align-items:center; justify-content:center; background:${item.bg}; color:${item.accent}; font-size:10px; font-weight:700; padding:1px 9px 4px; border-radius:99px; line-height:1.15;">${escapeHtml(item.tag)}</span>
                 <span style="font-size:9.5px; color:#64748B; font-weight:600;">${escapeHtml(bus.regNo)}</span>
               </div>
             </div>
           `).join('')}
         </div>
 
-        <div style="display:flex; justify-content:space-between; font-size:10px; color:#64748B; margin-top:8px; padding-top:5px; border-top:1px solid #DCE3EC;">
+        <div style="display:flex; justify-content:space-between; align-items:center; font-size:10px; line-height:1.2; color:#64748B; margin-top:8px; padding:5px 0 3px; border-top:1px solid #DCE3EC;">
           <span>${escapeHtml(credit)}</span>
           <span>પૃષ્ઠ ${toGuDigits(pageNum)}</span>
         </div>

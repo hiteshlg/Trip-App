@@ -10,6 +10,7 @@ import {
 } from './state.js';
 import { t } from './i18n.js';
 import {
+  APP_CREDIT,
   escapeHtml,
   uid,
   formatDateIN,
@@ -523,7 +524,7 @@ async function exportAccountsPdf(trip, fin) {
 
     const sp = state.meta?.schoolProfile || {};
     const isSerif = state.meta?.formalFont === 'Noto Serif Gujarati';
-    const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+    const credit = APP_CREDIT;
     const addr = [sp.address, sp.taluka ? `તા. ${sp.taluka}` : '', sp.district ? `જિ. ${sp.district}` : ''].filter(Boolean).join(', ');
 
     const headerHtml = sp.usePreprintedLetterhead
@@ -624,7 +625,7 @@ async function exportAccountsPdf(trip, fin) {
             </tbody>
           </table>
 
-          <div style="background:#EEF3F9; border:1.5px solid #1E3A5F; border-radius:8px; padding:9px 14px; display:flex; justify-content:space-between; align-items:center; font-size:13px; font-weight:700; color:#1E3A5F;">
+          <div class="pdf-callout-box" style="background:#EEF3F9; border:1.5px solid #1E3A5F; border-radius:8px; padding:7px 14px 10px; font-size:13px; font-weight:700; color:#1E3A5F;">
             <span>આખરી બચત / ઘટ (કુલ ખરેખર આવક − કુલ ખરેખર ખર્ચ)</span>
             <span style="color:${fin.netBalance >= 0 ? '#15803D' : '#B91C1C'};">
               ${fin.netBalance >= 0 ? 'બચત' : 'ઘટ'}: ${escapeHtml(formatINR(Math.abs(fin.netBalance)))}

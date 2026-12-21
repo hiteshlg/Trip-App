@@ -2,6 +2,7 @@
    ALL generated output is strictly in Gujarati, SMC-only, respecting formalFont & letterhead margins. */
 
 import {
+  APP_CREDIT,
   escapeHtml,
   formatDateIN,
   formatINR,
@@ -119,7 +120,7 @@ function renderLetterhead(ctx, showOutward = true) {
 
 function wrapA4Page(ctx, innerHtml, pageNum = null, totalPages = null) {
   const isSerif = ctx.formalFont === 'Noto Serif Gujarati';
-  const credit = ctx.creditLine || 'Created by Hitesh L. Goswami';
+  const credit = APP_CREDIT;
   const pageTag = (pageNum && totalPages)
     ? `પૃષ્ઠ ${toGuDigits(pageNum)} / ${toGuDigits(totalPages)}`
     : (pageNum ? `પૃષ્ઠ ${toGuDigits(pageNum)}` : '');
@@ -428,7 +429,7 @@ function renderStudentList(ctx) {
       ${renderLetterhead(ctx, false)}
       <div class="pdf-doc-banner">શૈક્ષણિક પ્રવાસમાં ભાગ લેનાર વિદ્યાર્થીઓની યાદી ${totalChunks > 1 ? `(ભાગ ${toGuDigits(c + 1)} / ${toGuDigits(totalChunks)})` : ''}</div>
 
-      <div style="display:flex; justify-content:space-between; font-size:12px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:6px 12px; margin-bottom:8px;">
+      <div class="pdf-callout-box" style="font-size:12px; background:#F8FAFC; border:1px solid #CBD5E1; margin-bottom:8px;">
         <span><strong>પ્રવાસ:</strong> ${escapeHtml(ctx.trip?.title || '')}</span>
         <span><strong>કુલ:</strong> ${toGuDigits(list.length)} | <strong>કુમાર:</strong> ${toGuDigits(ctx.boysCount)} | <strong>કન્યા:</strong> ${toGuDigits(ctx.girlsCount)}</span>
       </div>
@@ -520,7 +521,7 @@ function renderTeacherDuties(ctx) {
       </tbody>
     </table>
 
-    <div style="background:#F0F4F8; border:1px solid #CBD5E1; border-radius:6px; padding:8px 12px; font-size:12px; margin-top:6px;">
+    <div class="pdf-callout-box" style="background:#F0F4F8; border:1px solid #CBD5E1; font-size:12px; margin-top:6px; display:block;">
       <strong>મહિલા એસ્કોર્ટ અને શિક્ષક પ્રમાણ પ્રમાણપત્ર :</strong>
       કુલ વિદ્યાર્થીઓ ${toGuDigits(ctx.attending.length)} સામે ${toGuDigits(list.length)} શિક્ષકોની નિયુક્તિ કરેલ છે.
       ${ctx.girlsCount > 0
@@ -688,7 +689,7 @@ function buildConsentBlockHtml(ctx, student = null, compact = false) {
           પ્રવાસ દરમિયાન મારું બાળક શિક્ષકશ્રીઓની તમામ સૂચનાઓ અને શિસ્તનું પાલન કરશે તેની ખાતરી આપું છું. શાળા તરફથી પૂરતી કાળજી રાખવા છતાં કુદરતી આફત કે અણધારી ઘટના બને તો તે અંગે શાળા કે શિક્ષકશ્રીઓની કોઈ વ્યક્તિગત જવાબદારી રહેશે નહીં. પ્રવાસ ફાળો <strong>${escapeHtml(feeStr)}</strong> ભરવા સંમત છું.
         </p>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:5px 8px; font-size:${compact ? '11px' : '12px'};">
+        <div style="display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:4px 12px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; padding:4px 8px 7px; line-height:1.25; font-size:${compact ? '11px' : '12px'};">
           <div><strong>વાલીનો મોબાઈલ:</strong> ${escapeHtml(stMob)}</div>
           <div><strong>આરોગ્ય / એલર્જી નોંધ:</strong> ${escapeHtml(stMed)}</div>
         </div>
@@ -793,7 +794,7 @@ function renderMedicalList(ctx) {
       </tbody>
     </table>
 
-    <div style="background:#FEF4E2; border:1px solid #F4D299; border-radius:6px; padding:8px 12px; font-size:12px;">
+    <div class="pdf-callout-box" style="background:#FEF4E2; border:1px solid #F4D299; font-size:12px;">
       <strong>કટોકટી હેલ્પલાઇન :</strong> ૧૦૮ (એમ્બ્યુલન્સ) · ૧૧૨ (ઈમરજન્સી) · ૧૦૦ (પોલીસ) · ૧૦૯૮ (ચાઈલ્ડ હેલ્પલાઇન)
     </div>
 
@@ -1108,7 +1109,7 @@ function renderFinalAccounts(ctx) {
       </tbody>
     </table>
 
-    <div style="background:#EEF3F9; border:1.2px solid #1E3A5F; border-radius:6px; padding:8px 14px; display:flex; justify-content:space-between; font-size:13px; font-weight:700; color:#1E3A5F;">
+    <div class="pdf-callout-box" style="background:#EEF3F9; border:1.2px solid #1E3A5F; padding:6px 14px 9px; font-size:13px; font-weight:700; color:#1E3A5F;">
       <span>આખરી બચત / ઘટ (આવક - ખર્ચ)</span>
       <span style="color:${balance >= 0 ? '#15803D' : '#B91C1C'};">${balance >= 0 ? 'બચત' : 'ઘટ'}: ${escapeHtml(formatINR(Math.abs(balance)))}</span>
     </div>

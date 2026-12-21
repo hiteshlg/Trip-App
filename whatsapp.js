@@ -3,6 +3,7 @@
 import { state } from './state.js';
 import { t } from './i18n.js';
 import {
+  APP_CREDIT,
   escapeHtml,
   cleanMobile,
   formatDateIN,
@@ -133,7 +134,7 @@ function buildStudentTripCardHtml(trip, student, participant, bus, buddy) {
   const venuesStr = (trip.venues || []).join(', ') || trip.title || '—';
   const items = (trip.itemsToCarry || []).slice(0, 6);
   const contacts = getLeadAndPrincipalContacts(trip);
-  const credit = state.meta?.creditLine || 'Created by Hitesh L. Goswami';
+  const credit = APP_CREDIT;
   const accentBg = student.gender === 'F' ? '#0F766E' : '#1E3A5F';
 
   return `
@@ -144,7 +145,7 @@ function buildStudentTripCardHtml(trip, student, participant, bus, buddy) {
         <div style="flex:1;">
           <div style="font-size:18px; font-weight:700; line-height:1.25;">${escapeHtml(schoolName)}</div>
           ${addr ? `<div style="font-size:11.5px; color:#DCE8F5; margin-top:2px;">${escapeHtml(addr)}</div>` : ''}
-          <div style="display:inline-block; margin-top:6px; background:rgba(255,255,255,0.2); padding:2px 10px; border-radius:99px; font-size:12px; font-weight:700;">
+          <div style="display:inline-flex; align-items:center; justify-content:center; margin-top:6px; background:rgba(255,255,255,0.2); padding:2px 10px 5px; border-radius:99px; font-size:12px; font-weight:700; line-height:1.15;">
             🚌 વાલી પ્રવાસ માહિતી કાર્ડ
           </div>
         </div>
@@ -171,16 +172,16 @@ function buildStudentTripCardHtml(trip, student, participant, bus, buddy) {
       <!-- Bus, Seat & Buddy Highlight Tiles -->
       <div style="padding:14px 20px 10px;">
         <div style="display:grid; grid-template-columns:1.25fr 0.75fr 1fr; gap:10px; margin-bottom:12px;">
-          <div style="background:#EEF3F9; border:1.2px solid #B4C8E0; border-radius:10px; padding:9px 10px; text-align:center;">
+          <div style="background:#EEF3F9; border:1.2px solid #B4C8E0; border-radius:10px; padding:7px 10px 10px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2;">
             <div style="font-size:11px; color:#526277; font-weight:600;">🚌 બસ નંબર</div>
             <div style="font-size:14.5px; font-weight:700; color:#1E3A5F; margin-top:2px;">${escapeHtml(bus?.regNo || '—')}</div>
             <div style="font-size:10.5px; color:#526277;">${escapeHtml(bus?.label || '')}</div>
           </div>
-          <div style="background:${accentBg}; color:#FFFFFF; border-radius:10px; padding:9px 10px; text-align:center; display:flex; flex-direction:column; justify-content:center;">
+          <div style="background:${accentBg}; color:#FFFFFF; border-radius:10px; padding:7px 10px 10px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2;">
             <div style="font-size:11px; opacity:0.9;">💺 સીટ નં.</div>
             <div style="font-size:22px; font-weight:700; line-height:1.15; margin-top:2px;">${participant?.seatNo ? toGuDigits(participant.seatNo) : '—'}</div>
           </div>
-          <div style="background:#E6F4F1; border:1.2px solid #99D5CE; border-radius:10px; padding:9px 10px; text-align:center;">
+          <div style="background:#E6F4F1; border:1.2px solid #99D5CE; border-radius:10px; padding:7px 10px 10px; text-align:center; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.2;">
             <div style="font-size:11px; color:#0F766E; font-weight:600;">🤝 જોડીદાર</div>
             <div style="font-size:12.5px; font-weight:700; color:#1A2433; margin-top:2px; line-height:1.25;">${escapeHtml(buddy?.name || '—')}</div>
           </div>
@@ -225,7 +226,7 @@ function buildStudentTripCardHtml(trip, student, participant, bus, buddy) {
       </div>
 
       <!-- Footer -->
-      <div style="background:#F0F4F8; padding:8px 18px; display:flex; justify-content:space-between; font-size:10.5px; color:#64748B; border-top:1px solid #DCE3EC;">
+      <div style="background:#F0F4F8; padding:6px 18px 9px; display:flex; align-items:center; justify-content:space-between; font-size:10.5px; line-height:1.2; color:#64748B; border-top:1px solid #DCE3EC;">
         <span>${escapeHtml(credit)}</span>
         <span>સુરક્ષિત અને આનંદદાયક પ્રવાસની શુભેચ્છાઓ</span>
       </div>

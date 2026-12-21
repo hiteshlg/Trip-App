@@ -1,5 +1,7 @@
 /* Shala Pravas PWA — Shared Utilities */
 
+export const APP_CREDIT = 'Created by Hitesh L. Goswami';
+
 export function escapeHtml(str) {
   if (str === null || str === undefined) return '';
   return String(str)

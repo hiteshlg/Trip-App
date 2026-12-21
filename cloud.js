@@ -60,6 +60,18 @@ function getSupabase() {
   return null;
 }
 
+async function waitForSupabase(maxWaitMs = 3500) {
+  let sb = getSupabase();
+  if (sb) return sb;
+  const started = Date.now();
+  while (Date.now() - started < maxWaitMs) {
+    await new Promise((r) => setTimeout(r, 80));
+    sb = getSupabase();
+    if (sb) return sb;
+  }
+  return null;
+}
+
 export function normalizeDise(raw) {
   return fromGuDigits(String(raw || '')).replace(/\D/g, '').slice(0, 11);
 }
@@ -258,7 +270,7 @@ export async function initCloudAuth() {
   attachDbChangeHook();
   const isGuest = localStorage.getItem(LS_GUEST_MODE) === '1';
   const cachedUser = readCachedSession();
-  const sb = getSupabase();
+  const sb = navigator.onLine ? await waitForSupabase(2500) : getSupabase();
 
   if (!navigator.onLine || !sb) {
     if (cachedUser?.id) {
@@ -312,7 +324,7 @@ export async function initCloudAuth() {
 
 export async function loginWithDise(rawDise, password) {
   if (!navigator.onLine) throw new Error('OFFLINE');
-  const sb = getSupabase();
+  const sb = await waitForSupabase(3500);
   if (!sb) throw new Error('OFFLINE');
 
   const dise = normalizeDise(rawDise);
@@ -363,7 +375,7 @@ export async function loginWithDise(rawDise, password) {
 
 export async function signupSchool({ diseCode, mobile, schoolName, password }) {
   if (!navigator.onLine) throw new Error('OFFLINE');
-  const sb = getSupabase();
+  const sb = await waitForSupabase(3500);
   if (!sb) throw new Error('OFFLINE');
 
   const dise = normalizeDise(diseCode);

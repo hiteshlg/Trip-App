@@ -11,6 +11,7 @@ import {
 } from './state.js';
 import { t } from './i18n.js';
 import {
+  APP_CREDIT,
   escapeHtml,
   uid,
   formatBytes,
@@ -100,7 +101,7 @@ function buildRenderContext(trip, presetMode = uiPdf.presetMode) {
     trip,
     school: state.meta?.schoolProfile || {},
     formalFont: state.meta?.formalFont || 'Anek Gujarati',
-    creditLine: state.meta?.creditLine || 'Created by Hitesh L. Goswami',
+    creditLine: APP_CREDIT,
     packetMeta: getMergedPacketMeta(trip),
     presetMode,
     participantMap: pMap,
@@ -869,7 +870,7 @@ function openDocumentPreviewModal(trip, docId) {
 /* ==================== 6. TWO-PASS PDF COMPILER & pdf-lib ATTACHMENT MERGER ==================== */
 function renderProofImageA4Html(att, ctx, pageNum, totalPages) {
   const isSerif = ctx.formalFont === 'Noto Serif Gujarati';
-  const credit = ctx.creditLine || 'Created by Hitesh L. Goswami';
+  const credit = APP_CREDIT;
   return `
     <div class="a4-page ${isSerif ? 'font-serif' : ''}">
       <div class="pdf-doc-banner" style="margin-bottom:8px;">જોડાણ પુરાવો : ${escapeHtml(att.label)}</div>
