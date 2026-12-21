@@ -81,7 +81,7 @@ export function isValidDise(raw) {
 }
 
 function diseToAuthEmail(dise) {
-  return `${normalizeDise(dise)}@shalapravas.app`;
+  return `shalapravas.${normalizeDise(dise)}@gmail.com`;
 }
 
 function queueStorageKey(uid) {
@@ -248,7 +248,7 @@ async function ensureSchoolAccountRow(sb, authUser) {
 
   // Fallback from auth user metadata if account row wasn't inserted yet
   const meta = authUser.user_metadata || {};
-  const diseCode = meta.dise_code || String(authUser.email || '').split('@')[0];
+  const diseCode = meta.dise_code || normalizeDise(String(authUser.email || '').split('@')[0]);
   const mobile = meta.mobile || '';
   const schoolName = meta.school_name || '';
 
