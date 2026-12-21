@@ -1,0 +1,249 @@
+/* Shala Pravas PWA — Shared Utilities */
+
+export function escapeHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+export function uid(prefix = 'id') {
+  const rand = Math.random().toString(36).slice(2, 8);
+  return `${prefix}_${Date.now().toString(36)}_${rand}`;
+}
+
+export function cleanMobile(val) {
+  return String(val || '').replace(/\D/g, '').slice(-10);
+}
+
+export function isValidMobile(val) {
+  return /^[6-9]\d{9}$/.test(cleanMobile(val));
+}
+
+export function formatBytes(bytes) {
+  if (!bytes || bytes <= 0) return '0 KB';
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+export function formatDateIN(isoDate) {
+  if (!isoDate) return '—';
+  const parts = String(isoDate).split('-');
+  if (parts.length !== 3) return isoDate;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
+const GU_DIGITS = ['૦', '૧', '૨', '૩', '૪', '૫', '૬', '૭', '૮', '૯'];
+export function toGuDigits(val) {
+  return String(val ?? '').replace(/\d/g, (d) => GU_DIGITS[Number(d)]);
+}
+
+// Vehicle document expiry status helper
+// Returns: 'missing' | 'expired' | 'soon' | 'valid'
+export function getDocExpiryStatus(isoDate, referenceIso = null) {
+  if (!isoDate) return { status: 'missing', daysLeft: null };
+  const ref = referenceIso ? new Date(`${referenceIso}T00:00:00`) : new Date();
+  ref.setHours(0, 0, 0, 0);
+  const exp = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(exp.getTime())) return { status: 'missing', daysLeft: null };
+  const diffDays = Math.round((exp.getTime() - ref.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 0) return { status: 'expired', daysLeft: diffDays };
+  if (diffDays <= 30) return { status: 'soon', daysLeft: diffDays };
+  return { status: 'valid', daysLeft: diffDays };
+}
+
+export function summarizeVehicleDocs(docs = {}, referenceIso = null) {
+  const keys = ['rcExpiry', 'insExpiry', 'fitnessExpiry', 'permitExpiry', 'pucExpiry'];
+  let expired = 0;
+  let soon = 0;
+  let valid = 0;
+  let missing = 0;
+  for (const k of keys) {
+    const { status } = getDocExpiryStatus(docs[k], referenceIso);
+    if (status === 'expired') expired++;
+    else if (status === 'soon') soon++;
+    else if (status === 'valid') valid++;
+    else missing++;
+  }
+  return { expired, soon, valid, missing };
+}
+
+// SHA-256 helper with subtle-crypto + pure-JS fallback (works on non-HTTPS local preview too)
+export async function sha256Hex(text) {
+  const input = `sp_salt_v1::${text}`;
+  if (window.crypto && window.crypto.subtle) {
+    const buf = new TextEncoder().encode(input);
+    const hashBuf = await window.crypto.subtle.digest('SHA-256', buf);
+    return Array.from(new Uint8Array(hashBuf))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+  }
+  return fallbackSha256(input);
+}
+
+function fallbackSha256(ascii) {
+  const rightRotate = (v, a) => (v >>> a) | (v << (32 - a));
+  const maxWord = Math.pow(2, 32);
+  let result = '';
+  const words = [];
+  const asciiBitLength = ascii.length * 8;
+  const hash = [];
+  const k = [];
+  let primeCounter = 0;
+  const isComposite = {};
+
+  for (let candidate = 2; primeCounter < 64; candidate++) {
+    if (!isComposite[candidate]) {
+      for (let i = 0; i < 313; i += candidate) isComposite[i] = candidate;
+      hash[primeCounter] = (Math.pow(candidate, 0.5) * maxWord) | 0;
+      k[primeCounter++] = (Math.pow(candidate, 1 / 3) * maxWord) | 0;
+    }
+  }
+  ascii += String.fromCharCode(128);
+  while ((ascii.length % 64) - 56) ascii += String.fromCharCode(0);
+  for (let i = 0; i < ascii.length; i++) {
+    const j = ascii.charCodeAt(i);
+    words[i >> 2] |= j << (((3 - i) % 4) * 8);
+  }
+  words[words.length] = (asciiBitLength / maxWord) | 0;
+  words[words.length] = asciiBitLength;
+
+  for (let j = 0; j < words.length;) {
+    const w = words.slice(j, (j += 16));
+    const oldHash = hash.slice(0);
+    for (let i = 0; i < 64; i++) {
+      const w15 = w[i - 15], w2 = w[i - 2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7] + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+        ((e & hash[5]) ^ (~e & hash[6])) + k[i] +
+        (w[i] = i < 16 ? w[i] : (
+          w[i - 16] + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+          w[i - 7] + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+        ) | 0);
+      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+        ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+      hash.unshift((temp1 + temp2) | 0);
+      hash[4] = (hash[4] + temp1) | 0;
+      hash.pop();
+    }
+    for (let i = 0; i < 8; i++) hash[i] = (hash[i] + oldHash[i]) | 0;
+  }
+  for (let i = 0; i < 8; i++) {
+    for (let j = 3; j + 1; j--) {
+      const b = (hash[i] >> (j * 8)) & 255;
+      result += (b < 16 ? '0' : '') + b.toString(16);
+    }
+  }
+  return result;
+}
+
+// Client-side image resizer & compressor (for logo & future student photos)
+export function compressImageToDataUrl(file, { maxWidth = 300, maxHeight = 300, mimeType = 'image/png', quality = 0.85 } = {}) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('File read failed'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Image decode failed'));
+      img.onload = () => {
+        let { width, height } = img;
+        const ratio = Math.min(maxWidth / width, maxHeight / height, 1);
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL(mimeType, quality));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// Download helper
+export function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    a.remove();
+    URL.revokeObjectURL(url);
+  }, 500);
+}
+
+// Toast notifications
+export function showToast(message, type = 'info', duration = 3000) {
+  const stack = document.getElementById('toast-stack');
+  if (!stack) return;
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = message;
+  stack.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transition = 'opacity 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, duration);
+}
+
+// Reusable Modal Host
+export function openModal({ title, bodyHtml, footerHtml = '', onMount = null }) {
+  const host = document.getElementById('modal-host');
+  if (!host) return;
+  host.innerHTML = `
+    <div class="modal-backdrop" id="active-modal-backdrop" role="dialog" aria-modal="true">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3 class="modal-title">${escapeHtml(title)}</h3>
+          <button type="button" class="icon-btn" id="modal-close-x" aria-label="Close">✕</button>
+        </div>
+        <div class="modal-body">${bodyHtml}</div>
+        ${footerHtml ? `<div class="modal-footer">${footerHtml}</div>` : ''}
+      </div>
+    </div>
+  `;
+
+  const close = () => closeModal();
+  host.querySelector('#modal-close-x')?.addEventListener('click', close);
+  host.querySelector('#active-modal-backdrop')?.addEventListener('click', (e) => {
+    if (e.target.id === 'active-modal-backdrop') close();
+  });
+
+  if (typeof onMount === 'function') {
+    onMount(host, close);
+  }
+}
+
+export function closeModal() {
+  const host = document.getElementById('modal-host');
+  if (host) host.innerHTML = '';
+}
+
+export function confirmDialog({ title, message, confirmLabel, cancelLabel, danger = true }) {
+  return new Promise((resolve) => {
+    openModal({
+      title,
+      bodyHtml: `<p style="margin:0; font-size:14.5px; color:#334155;">${escapeHtml(message)}</p>`,
+      footerHtml: `
+        <button type="button" class="btn btn-secondary" id="cf-cancel">${escapeHtml(cancelLabel)}</button>
+        <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" id="cf-ok">${escapeHtml(confirmLabel)}</button>
+      `,
+      onMount: (host, close) => {
+        host.querySelector('#cf-cancel').addEventListener('click', () => { close(); resolve(false); });
+        host.querySelector('#cf-ok').addEventListener('click', () => { close(); resolve(true); });
+      }
+    });
+  });
+}

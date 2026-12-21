@@ -1,0 +1,32 @@
+{
+  "name": "શાળા પ્રવાસ આયોજન પ્રણાલી — Shala Pravas",
+  "short_name": "શાળા પ્રવાસ",
+  "description": "ગુજરાતની શાળાઓ માટે સંપૂર્ણ ઓફલાઈન શૈક્ષણિક પ્રવાસ આયોજન, મંજૂરી ફાઈલ, બેઠક વ્યવસ્થા અને QR ગણતરી એપ.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F8FB",
+  "theme_color": "#1E3A5F",
+  "lang": "gu",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
