@@ -669,8 +669,7 @@ function downloadStudentTemplate() {
     return;
   }
   // Offline fallback without SheetJS cached yet: UTF-8 BOM CSV opens directly in Excel
-  const csv = '﻿' + TEMPLATE_HEADERS.map((h) => `"${h}"`).join(',') + '
-';
+  const csv = '\uFEFF' + TEMPLATE_HEADERS.map((h) => `"${h}"`).join(',') + '\n';
   downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), 'ShalaPravas_Students_Template.csv');
 }
 
@@ -703,8 +702,7 @@ function exportStudentsExcel(list) {
     window.XLSX.writeFile(wb, `ShalaPravas_Roster_${stamp}.xlsx`);
     return;
   }
-  const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('
-');
+  const csv = '\uFEFF' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
   downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `ShalaPravas_Roster_${stamp}.csv`);
 }
 

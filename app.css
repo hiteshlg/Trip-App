@@ -1290,10 +1290,10 @@ button {
 /* ==================== SOOTHING HEADER BUS & ROAD ANIMATION ==================== */
 @keyframes busGlide {
   0% {
-    transform: translateX(-44px);
+    transform: translateX(-56px);
   }
   100% {
-    transform: translateX(100%);
+    transform: translateX(calc(100% + 12px));
   }
 }
 
@@ -1302,7 +1302,7 @@ button {
     transform: translateY(0px);
   }
   50% {
-    transform: translateY(-0.9px);
+    transform: translateY(-1px);
   }
 }
 
@@ -1322,25 +1322,27 @@ button {
 
 .topbar {
   height: auto;
-  min-height: 68px;
+  min-height: 76px;
   padding-top: 8px;
-  padding-bottom: 18px;
+  padding-bottom: 26px;
   overflow: hidden;
 }
 
 .sidebar-brand {
   border-bottom: none;
-  padding-bottom: 10px;
+  padding-bottom: 8px;
 }
 
 .header-road-strip {
   position: relative;
   width: 100%;
-  height: 16px;
+  height: 26px;
+  line-height: 0;
+  font-size: 0;
   overflow: hidden;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 7%, #000000 93%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000000 7%, #000000 93%, transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000000 6%, #000000 94%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000000 6%, #000000 94%, transparent 100%);
 }
 
 .topbar-road {
@@ -1348,12 +1350,12 @@ button {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 16px;
-  background: linear-gradient(180deg, rgba(240, 244, 248, 0) 0%, rgba(233, 239, 247, 0.8) 100%);
+  height: 25px;
+  background: linear-gradient(180deg, rgba(240, 244, 248, 0) 0%, rgba(233, 239, 247, 0.85) 100%);
 }
 
 .sidebar-road {
-  height: 18px;
+  height: 26px;
   margin-bottom: 4px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.14);
   background: linear-gradient(180deg, rgba(15, 118, 110, 0) 0%, rgba(15, 118, 110, 0.25) 100%);
@@ -1363,7 +1365,7 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 1px;
+  bottom: 2px;
   height: 2px;
 }
 
@@ -1379,7 +1381,7 @@ button {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 1px;
+  bottom: 2px;
   height: 2px;
   background-size: 32px 2px;
   animation: roadDashScroll 1.6s linear infinite;
@@ -1393,7 +1395,7 @@ button {
     transparent 10px,
     transparent 32px
   );
-  opacity: 0.45;
+  opacity: 0.5;
 }
 
 .sidebar-road .road-dashes {
@@ -1404,15 +1406,18 @@ button {
     transparent 9px,
     transparent 32px
   );
-  opacity: 0.55;
+  opacity: 0.6;
 }
 
 .bus-carrier {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 1px;
+  bottom: 2px;
   width: 100%;
+  height: 20px;
+  line-height: 0;
+  font-size: 0;
   will-change: transform;
 }
 
@@ -1425,17 +1430,21 @@ button {
 }
 
 .bus-bob {
-  display: inline-block;
+  display: block;
+  width: 46px;
+  height: 20px;
+  line-height: 0;
   will-change: transform;
   animation: busSuspension 0.75s ease-in-out infinite;
 }
 
 .mini-bus-svg {
   display: block;
+  width: 46px;
+  height: 20px;
   filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.16));
 }
 
-/* Subtle calm sheen on app header titles */
 .title-shimmer-light {
   background: linear-gradient(90deg, #1E3A5F 0%, #1E3A5F 38%, #0F766E 50%, #1E3A5F 62%, #1E3A5F 100%);
   background-size: 220% auto;
@@ -1460,15 +1469,14 @@ button {
 
 @media (max-width: 640px) {
   .topbar {
-    min-height: 66px;
+    min-height: 74px;
     padding-top: 7px;
-    padding-bottom: 17px;
+    padding-bottom: 25px;
   }
   .topbar-road .bus-carrier {
     animation-duration: 11.5s;
   }
 }
-
 
 /* ==================== STUDENT ROSTER, PHOTOS, TABLES & TRACKER ==================== */
 .modal-dialog.modal-wide {

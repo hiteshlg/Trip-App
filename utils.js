@@ -135,15 +135,11 @@ export function parseFlexibleDate(val) {
 }
 
 export function parseDelimitedText(text) {
-  const clean = String(text || '').replace(/
-/g, '
-').replace(//g, '
-').trim();
+  const clean = String(text || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
   if (!clean) return [];
 
-  const firstLine = clean.split('
-')[0] || '';
-  const delimiter = firstLine.includes('	') ? '	' : ',';
+  const firstLine = clean.split('\n')[0] || '';
+  const delimiter = firstLine.includes('\t') ? '\t' : ',';
 
   const rows = [];
   let row = [];
@@ -168,8 +164,7 @@ export function parseDelimitedText(text) {
     } else if (ch === delimiter) {
       row.push(cell.trim());
       cell = '';
-    } else if (ch === '
-') {
+    } else if (ch === '\n') {
       row.push(cell.trim());
       if (row.some((c) => c !== '')) rows.push(row);
       row = [];

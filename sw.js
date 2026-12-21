@@ -1,5 +1,5 @@
 /* Shala Pravas PWA — Offline-First Service Worker */
-const CACHE_VERSION = 'shala-pravas-v1.1.0';
+const CACHE_VERSION = 'shala-pravas-v1.1.1';
 const FONT_CACHE = 'shala-pravas-fonts-v1';
 const VENDOR_CACHE = 'shala-pravas-vendor-v1';
 
