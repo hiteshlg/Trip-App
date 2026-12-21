@@ -1727,6 +1727,331 @@ button {
   }
 }
 
+
+/* ==================== TRIPS, ROUTE TIMELINE & BUS SEATING ==================== */
+.trip-switcher-bar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bus-pick-card.is-selected {
+  border-color: var(--primary);
+  background-color: #F4F8FD;
+  box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.08);
+}
+
+.badge-accent {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* Route Timeline */
+.route-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+}
+
+.route-stop-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  background-color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  animation: cardReveal 0.25s ease both;
+}
+
+.route-stop-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.route-pin {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 3px 8px rgba(30, 58, 95, 0.22);
+}
+
+/* Seating Legend */
+.seat-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.legend-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1.5px solid transparent;
+}
+
+.dot-boy { background-color: #E9EFF7; border-color: #1E3A5F; }
+.dot-girl { background-color: #E6F4F1; border-color: #0F766E; }
+.dot-teacher { background-color: #FEF4E2; border-color: #B45309; }
+.dot-empty { background-color: #F8FAFC; border-color: #CBD5E1; }
+
+/* Visual Bus Cabin */
+@keyframes seatSelectPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55); }
+  50% { box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.25); }
+}
+
+.bus-cabin {
+  border: 2px solid var(--primary);
+  border-radius: 20px;
+  background-color: #FAFBFD;
+  padding: 14px;
+  max-width: 680px;
+  margin: 0 auto;
+  box-shadow: var(--shadow-sm);
+}
+
+.bus-front-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 11px;
+  margin-bottom: 12px;
+  border-bottom: 2px dashed var(--border-strong);
+  flex-wrap: wrap;
+}
+
+.bus-door-badge {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+
+.bus-windshield-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 0.4px;
+}
+
+.bus-driver-badge {
+  background-color: var(--primary);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 5px 11px;
+  border-radius: 8px;
+}
+
+.bus-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bus-row {
+  display: grid;
+  gap: 7px;
+  align-items: stretch;
+}
+
+.bus-aisle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #EEF2F6;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #94A3B8;
+  user-select: none;
+}
+
+.bus-rear-label {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+
+.seat-tile {
+  min-height: 64px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  padding: 6px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 2px;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  overflow: hidden;
+}
+
+.seat-tile:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.seat-tile:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.seat-tile:disabled {
+  cursor: default;
+  opacity: 0.94;
+}
+
+.seat-empty {
+  background-color: #FFFFFF;
+  border-style: dashed;
+  border-color: #CBD5E1;
+  color: #94A3B8;
+}
+
+.seat-boy {
+  background-color: #E9EFF7;
+  border-color: #1E3A5F;
+  color: #1A2433;
+}
+
+.seat-girl {
+  background-color: #E6F4F1;
+  border-color: #0F766E;
+  color: #1A2433;
+}
+
+.seat-teacher {
+  background-color: #FEF4E2;
+  border-color: #D97706;
+  color: #78350F;
+}
+
+.seat-tile.is-selected {
+  border-color: #F59E0B !important;
+  border-style: solid !important;
+  animation: seatSelectPulse 1.2s ease-in-out infinite;
+}
+
+.seat-num {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 0 6px;
+  border-radius: 99px;
+  background-color: rgba(15, 23, 42, 0.08);
+  color: var(--primary);
+  line-height: 1.45;
+}
+
+.seat-girl .seat-num { color: #0F766E; }
+.seat-teacher .seat-num { color: #B45309; }
+
+.seat-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
+.seat-sub {
+  font-size: 10px;
+  color: var(--text-muted);
+  line-height: 1.15;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Unseated Pool */
+.unseated-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.unseated-chip {
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  padding: 7px 12px;
+  background-color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  transition: transform 0.12s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.unseated-chip.chip-boy { border-color: #B4C8E0; background-color: #F4F8FD; color: #1E3A5F; }
+.unseated-chip.chip-girl { border-color: #99D5CE; background-color: #F2FAF8; color: #0F766E; }
+.unseated-chip.is-picked {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+  transform: translateY(-1px);
+}
+
+.chip-meta {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background-color: rgba(15, 23, 42, 0.08);
+}
+
+@media (max-width: 560px) {
+  .bus-cabin {
+    padding: 10px 8px;
+  }
+  .bus-row {
+    gap: 4px;
+  }
+  .seat-tile {
+    min-height: 58px;
+    padding: 4px 3px;
+  }
+  .seat-name {
+    font-size: 10.5px;
+  }
+  .seat-sub {
+    font-size: 9px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

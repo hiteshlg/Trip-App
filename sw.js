@@ -1,5 +1,5 @@
 /* Shala Pravas PWA — Offline-First Service Worker */
-const CACHE_VERSION = 'shala-pravas-v1.1.1';
+const CACHE_VERSION = 'shala-pravas-v1.2.0';
 const FONT_CACHE = 'shala-pravas-fonts-v1';
 const VENDOR_CACHE = 'shala-pravas-vendor-v1';
 
@@ -14,6 +14,8 @@ const CORE_ASSETS = [
   './utils.js',
   './settings.js',
   './roster.js',
+  './trips.js',
+  './seating.js',
   './icon-192.png',
   './icon-512.png',
   './icon.svg'

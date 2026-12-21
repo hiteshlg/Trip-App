@@ -18,6 +18,8 @@
 
   <link rel="stylesheet" href="./app.css" />
   <script defer src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
   <div class="app-shell">
@@ -124,18 +126,20 @@
 
   <script type="module">
     import { openDB, requestPersistentStorage } from './db.js';
-    import { state, on, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setUiLanguage } from './state.js';
+    import { state, on, getActiveTrip, loadInitialState, setActiveTab, setSettingsSubTab, setRosterSubTab, setTripsSubTab, setUiLanguage } from './state.js';
     import { t } from './i18n.js';
-    import { escapeHtml, sha256Hex, summarizeVehicleDocs, openModal } from './utils.js';
+    import { escapeHtml, sha256Hex, formatDateIN, summarizeVehicleDocs, openModal } from './utils.js';
     import { renderSettingsView, openTeacherModal, openVehicleModal } from './settings.js';
     import { renderRosterView, openStudentModal } from './roster.js';
+    import { renderTripsView, openCreateTripModal } from './trips.js';
+    import { renderSeatingView } from './seating.js';
 
     const TABS = [
       { id: 'dashboard', key: 'tab_dashboard', icon: '📊', ready: true },
       { id: 'settings',  key: 'tab_settings',  icon: '🏫', ready: true },
       { id: 'roster',    key: 'tab_roster',    icon: '🎒', ready: true },
-      { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: false },
-      { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: false },
+      { id: 'trips',     key: 'tab_trips',     icon: '🗺️', ready: true },
+      { id: 'seating',   key: 'tab_seating',   icon: '🚌', ready: true },
       { id: 'pdf',       key: 'tab_pdf',       icon: '📄', ready: false },
       { id: 'idqr',      key: 'tab_idqr',      icon: '🪪', ready: false },
       { id: 'accounts',  key: 'tab_accounts',  icon: '💰', ready: false }
@@ -266,6 +270,11 @@
       const boyStu = state.students.filter((x) => x.gender !== 'F').length;
       const girlStu = state.students.filter((x) => x.gender === 'F').length;
       const photoStu = state.students.filter((x) => Boolean(x.photoDataUrl)).length;
+      const activeTrip = getActiveTrip();
+      const attCnt = state.tripParticipants.filter((p) => p.attending).length;
+      const tripBusCnt = activeTrip ? (activeTrip.busIds || []).length : 0;
+      const tripDutyCnt = activeTrip ? (activeTrip.duties || []).length : 0;
+      const tripStopCnt = activeTrip ? (activeTrip.routeStops || []).length : 0;
 
       let expiredDocs = 0;
       let soonDocs = 0;
@@ -295,6 +304,29 @@
             </span>
           </div>
         </div>
+
+        ${activeTrip ? `
+          <div class="card" style="border-left:4px solid #0F766E; padding:15px 18px;">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <div style="font-size:12px; font-weight:700; color:#0F766E; text-transform:uppercase;">${escapeHtml(t('dashActiveTrip'))}</div>
+                <h3 class="card-title" style="margin-top:2px;">🗺️ ${escapeHtml(activeTrip.title)}</h3>
+                <p class="card-subtitle">${escapeHtml(formatDateIN(activeTrip.startDate))}${activeTrip.endDate && activeTrip.endDate !== activeTrip.startDate ? ` – ${escapeHtml(formatDateIN(activeTrip.endDate))}` : ''}</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="dash-open-trip">🗺️ ${escapeHtml(t('tab_trips'))}</button>
+                <button type="button" class="btn btn-accent btn-sm" id="dash-open-seating">🚌 ${escapeHtml(t('dashPlanSeating'))}</button>
+              </div>
+            </div>
+            <div class="btn-row">
+              <span class="badge badge-primary">🎒 ${escapeHtml(t('attendingLabel'))}: ${attCnt}</span>
+              <span class="badge badge-neutral">📍 ${escapeHtml(t('tsub_route'))}: ${tripStopCnt}</span>
+              <span class="badge badge-neutral">👩‍🏫 ${escapeHtml(t('tsub_duties'))}: ${tripDutyCnt}</span>
+              <span class="badge badge-neutral">🚌 ${escapeHtml(t('assignedBusesCount'))}: ${tripBusCnt}</span>
+              <span class="badge ${activeTrip.seatingLocked ? 'badge-success' : 'badge-warning'}">${activeTrip.seatingLocked ? '🔒' : '✏️'} ${escapeHtml(activeTrip.seatingLocked ? t('seatingLockedBadge') : t('seatingUnlockedBadge'))}</span>
+            </div>
+          </div>
+        ` : ''}
 
         ${(expiredDocs > 0 || soonDocs > 0) ? `
           <div class="alert ${expiredDocs > 0 ? 'alert-danger' : 'alert-warning'}">
@@ -341,7 +373,9 @@
             </div>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-primary btn-sm" id="qa-student">🎒 ${escapeHtml(t('dashAddStudent'))}</button>
+            <button type="button" class="btn btn-primary btn-sm" id="qa-create-trip">🗺️ ${escapeHtml(t('dashCreateTrip'))}</button>
+            <button type="button" class="btn btn-accent btn-sm" id="qa-seating">🚌 ${escapeHtml(t('dashPlanSeating'))}</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="qa-student">🎒 ${escapeHtml(t('dashAddStudent'))}</button>
             <button type="button" class="btn btn-accent btn-sm" id="qa-import">📥 ${escapeHtml(t('dashImportStudents'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" id="qa-trip-tick">✅ ${escapeHtml(t('dashTripSelection'))}</button>
             <button type="button" class="btn btn-secondary btn-sm" id="qa-school">🏫 ${escapeHtml(t('dashAddSchool'))}</button>
@@ -405,6 +439,13 @@
         setRosterSubTab('trip');
         setActiveTab('roster');
       });
+      container.querySelector('#dash-open-trip')?.addEventListener('click', () => {
+        setTripsSubTab('details');
+        setActiveTab('trips');
+      });
+      container.querySelector('#dash-open-seating')?.addEventListener('click', () => setActiveTab('seating'));
+      container.querySelector('#qa-create-trip')?.addEventListener('click', () => openCreateTripModal());
+      container.querySelector('#qa-seating')?.addEventListener('click', () => setActiveTab('seating'));
     }
 
     function renderPlaceholder(container, tabDef) {
@@ -446,6 +487,10 @@
         await renderSettingsView(main);
       } else if (state.activeTab === 'roster') {
         await renderRosterView(main);
+      } else if (state.activeTab === 'trips') {
+        await renderTripsView(main);
+      } else if (state.activeTab === 'seating') {
+        await renderSeatingView(main);
       } else {
         const tabDef = TABS.find((x) => x.id === state.activeTab) || TABS[0];
         renderPlaceholder(main, tabDef);
@@ -516,6 +561,7 @@
     on('nav:changed', renderCurrentView);
     on('settings:subtab', renderCurrentView);
     on('roster:subtab', renderCurrentView);
+    on('trips:subtab', renderCurrentView);
     on('lang:changed', renderCurrentView);
     on('state:changed', renderCurrentView);
     on('footer:update', updateChrome);

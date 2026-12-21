@@ -9,6 +9,7 @@ export const state = {
   activeTab: 'dashboard',
   settingsSubTab: 'school',
   rosterSubTab: 'list',
+  tripsSubTab: 'details',
   unlocked: true,
   online: navigator.onLine,
   swReady: false,
@@ -127,6 +128,9 @@ export async function refreshTrips() {
   if (state.meta.activeTripId && !state.trips.some((x) => x.id === state.meta.activeTripId)) {
     state.meta.activeTripId = state.trips[0]?.id || '';
     await setMeta('activeTripId', state.meta.activeTripId);
+  } else if (!state.meta.activeTripId && state.trips.length > 0) {
+    state.meta.activeTripId = state.trips[0].id;
+    await setMeta('activeTripId', state.meta.activeTripId);
   }
   state.tripParticipants = state.meta.activeTripId
     ? await dbGetAllByIndex('tripParticipants', 'tripId', state.meta.activeTripId)
@@ -164,6 +168,11 @@ export function setSettingsSubTab(subId) {
 export function setRosterSubTab(subId) {
   state.rosterSubTab = subId;
   emit('roster:subtab', subId);
+}
+
+export function setTripsSubTab(subId) {
+  state.tripsSubTab = subId;
+  emit('trips:subtab', subId);
 }
 
 export async function setUiLanguage(lang) {
