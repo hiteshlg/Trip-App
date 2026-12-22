@@ -19,12 +19,15 @@ import {
   formatDateIN,
   formatINR,
   summarizeVehicleDocs,
+  calculateTripDays,
+  getTripSubmissionCheck,
   showToast,
   openModal,
   confirmDialog
 } from './utils.js';
 
 export const DUTY_ROLES = [
+  'પ્રવાસ કન્વીનર (Tour Convener)',
   'મુખ્ય પ્રવાસ ઇન્ચાર્જ (Lead)',
   'બસ ઇન્ચાર્જ',
   'મહિલા એસ્કોર્ટ / કન્યા સંભાળ',
@@ -97,6 +100,10 @@ export function openCreateTripModal() {
           title,
           academicYear: host.querySelector('#ct-year').value.trim() || acYear,
           type: endDate > startDate ? 'overnight' : 'one-day',
+          tourScope: 'state',
+          parentMeetingDate: '',
+          riskyVenue: 'no',
+          riskyVenueNote: '',
           startDate,
           endDate,
           gatherTime: '06:00',
@@ -294,8 +301,40 @@ function renderTripDetailsSubTab(panel, trip) {
   const selectedVehicles = state.vehicles.filter((v) => selectedBusIds.has(v.id));
   const totalCap = selectedVehicles.reduce((acc, v) => acc + (Number(v.capacity) || 0), 0);
   const totalNeededSeats = attendingCnt + assignedDutiesCnt;
+  const totalDays = calculateTripDays(trip.startDate, trip.endDate);
+  const subCheck = getTripSubmissionCheck(trip.startDate, trip.tourScope || 'state');
+  const anyNoFire = selectedVehicles.some((v) => v.hasFireSafety === false);
+  const anyNoGps = selectedVehicles.some((v) => v.hasGps === false);
 
   panel.innerHTML = `
+    ${subCheck.tooSoon ? `
+      <div class="alert alert-warning">
+        <span>⏳ <strong>${escapeHtml(t('deadlineWarnTitle'))}:</strong> ${escapeHtml(
+          t('deadlineTooSoonMsg')
+            .replace('{req}', String(subCheck.reqDays))
+            .replace('{days}', String(subCheck.daysUntil))
+        )}</span>
+      </div>
+    ` : ''}
+
+    ${subCheck.afterFeb ? `
+      <div class="alert alert-warning">
+        <span>📅 <strong>${escapeHtml(t('deadlineWarnTitle'))}:</strong> ${escapeHtml(t('deadlineFebMsg'))}</span>
+      </div>
+    ` : ''}
+
+    ${trip.type === 'overnight' ? `
+      <div class="alert alert-info">
+        <span>🌙 ${escapeHtml(t('overnightHaltTip'))}</span>
+      </div>
+    ` : ''}
+
+    ${(anyNoFire || anyNoGps) ? `
+      <div class="alert alert-danger">
+        <span>🧯 ${escapeHtml(t('fireCertWarn'))}</span>
+      </div>
+    ` : ''}
+
     <div class="card">
       <div class="card-header">
         <div>
@@ -316,11 +355,25 @@ function renderTripDetailsSubTab(panel, trip) {
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="td-type">${escapeHtml(t('tripTypeLabel'))}</label>
+          <label class="form-label" for="td-type">${escapeHtml(t('tripTypeLabel'))} (${totalDays} ${escapeHtml(t('daysUnit'))})</label>
           <select id="td-type" class="select">
             <option value="one-day" ${trip.type !== 'overnight' ? 'selected' : ''}>${escapeHtml(t('tripTypeOneDay'))}</option>
             <option value="overnight" ${trip.type === 'overnight' ? 'selected' : ''}>${escapeHtml(t('tripTypeOvernight'))}</option>
           </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="td-scope">${escapeHtml(t('tourScopeLabel'))}</label>
+          <select id="td-scope" class="select">
+            <option value="state" ${(trip.tourScope || 'state') === 'state' ? 'selected' : ''}>${escapeHtml(t('scopeState'))}</option>
+            <option value="out-of-state" ${trip.tourScope === 'out-of-state' ? 'selected' : ''}>${escapeHtml(t('scopeOutState'))}</option>
+            <option value="foreign" ${trip.tourScope === 'foreign' ? 'selected' : ''}>${escapeHtml(t('scopeForeign'))}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="td-pmeet">${escapeHtml(t('parentMeetingDateLabel'))}</label>
+          <input id="td-pmeet" class="input" type="date" value="${escapeHtml(trip.parentMeetingDate || '')}" />
         </div>
 
         <div class="form-group">
@@ -366,6 +419,19 @@ function renderTripDetailsSubTab(panel, trip) {
         <div class="form-group full">
           <label class="form-label" for="td-venues">${escapeHtml(t('tripVenuesLabel'))}</label>
           <input id="td-venues" class="input" type="text" value="${escapeHtml((trip.venues || []).join(', '))}" placeholder="${escapeHtml(t('tripVenuesPh'))}" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="td-risky">${escapeHtml(t('riskyVenueLabel'))}</label>
+          <select id="td-risky" class="select">
+            <option value="no" ${(trip.riskyVenue || 'no') !== 'yes' ? 'selected' : ''}>${escapeHtml(t('riskyNo'))}</option>
+            <option value="yes" ${trip.riskyVenue === 'yes' ? 'selected' : ''}>${escapeHtml(t('riskyYes'))}</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="td-risky-note">${escapeHtml(t('riskyNoteLabel'))}</label>
+          <input id="td-risky-note" class="input" type="text" value="${escapeHtml(trip.riskyVenueNote || '')}" placeholder="${escapeHtml(t('riskyNotePh'))}" />
         </div>
 
         <div class="form-group full">
@@ -467,6 +533,10 @@ function renderTripDetailsSubTab(panel, trip) {
       title,
       academicYear: panel.querySelector('#td-year').value.trim(),
       type: panel.querySelector('#td-type').value,
+      tourScope: panel.querySelector('#td-scope').value || 'state',
+      parentMeetingDate: panel.querySelector('#td-pmeet').value,
+      riskyVenue: panel.querySelector('#td-risky').value || 'no',
+      riskyVenueNote: panel.querySelector('#td-risky-note').value.trim(),
       startDate: panel.querySelector('#td-start').value,
       endDate: panel.querySelector('#td-end').value || panel.querySelector('#td-start').value,
       gatherTime: panel.querySelector('#td-gather').value,

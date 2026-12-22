@@ -1,4 +1,4 @@
-/* Shala Pravas PWA — Toggleable Gujarati Approval Packet Builder, Two-Pass Compiler & pdf-lib Merger */
+/* Shala Pravas PWA — Official 19-Point Gujarati Approval File Builder, Two-Pass Compiler & pdf-lib Merger (v2.0) */
 
 import { dbPut, dbDelete } from './db.js';
 import {
@@ -15,7 +15,6 @@ import {
   escapeHtml,
   uid,
   formatBytes,
-  formatDateIN,
   toGuDigits,
   compressImageToDataUrl,
   downloadBlob,
@@ -26,21 +25,28 @@ import {
 import {
   PACKET_DOC_CATALOG,
   getDefaultPacketMeta,
+  getGovBodyNames,
   renderTemplateInnerPages,
   renderTemplateWrappedPages
 } from './templates-gu.js';
 
 const ATTACHMENT_CATEGORIES = [
-  { id: 'rc',        labelGu: 'RC બુક (નોંધણી પ્રમાણપત્ર)' },
-  { id: 'insurance', labelGu: 'વાહન વીમો (Insurance)' },
-  { id: 'fitness',   labelGu: 'ફિટનેસ સર્ટિફિકેટ' },
-  { id: 'permit',    labelGu: 'ટુરિસ્ટ / સ્પેશિયલ પરમિટ' },
-  { id: 'puc',       labelGu: 'PUC પ્રમાણપત્ર' },
-  { id: 'licence',   labelGu: 'ડ્રાઇવિંગ લાયસન્સ' },
-  { id: 'quotation', labelGu: 'બસ કોટેશન / ભાડા કરાર' },
-  { id: 'stay',      labelGu: 'રોકાણ બુકિંગ / રસીદ' },
-  { id: 'circular',  labelGu: 'જિલ્લા DEO પરિપત્ર / અન્ય જોડાણ' }
+  { id: 'st_depot',       labelGu: '૯. સરકારી બસ ડેપો મેનેજરશ્રીનો મંજૂરી પત્ર (ST)', attest: false, slot: 'mid' },
+  { id: 'rc',             labelGu: '૧૦. વાહનનું RC બુક (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'permit',         labelGu: '૧૧. બસ પરમીટ પ્રમાણપત્ર — RTO (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'insurance',      labelGu: '૧૨. વાહનના વીમાની નકલ (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'fitness',        labelGu: '૧૩. વાહનનું ફિટનેસ સર્ટિફિકેટ (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'puc',            labelGu: '૧૪. વાહનનું PUC પ્રમાણપત્ર (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'licence',        labelGu: '૧૫. ડ્રાઇવરનું ડ્રાઇવિંગ લાયસન્સ અને આધાર/ID (આચાર્ય પ્રમાણિત)', attest: true,  slot: 'mid' },
+  { id: 'police_receipt', labelGu: '૧૬. પોલીસ સ્ટેશનને જાણ કર્યાની પહોંચ (Receipt)', attest: false, slot: 'after_police' },
+  { id: 'rto_receipt',    labelGu: '૧૭. RTO કચેરીને જાણ કર્યાની પહોંચ (Receipt)', attest: false, slot: 'after_rto' },
+  { id: 'quotation',      labelGu: 'બસ કોટેશન / ભાડા કરાર (વૈકલ્પિક)', attest: false, slot: 'end' },
+  { id: 'stay',           labelGu: 'રોકાણ બુકિંગ / રસીદ (વૈકલ્પિક)', attest: false, slot: 'end' },
+  { id: 'circular',       labelGu: 'જિલ્લા DEO પરિપત્ર / અન્ય જોડાણ', attest: false, slot: 'end' }
 ];
+
+const ATTEST_CATS = new Set(['rc', 'permit', 'insurance', 'fitness', 'puc', 'licence']);
+const MID_VEHICLE_ORDER = ['st_depot', 'rc', 'permit', 'insurance', 'fitness', 'puc', 'licence'];
 
 const uiPdf = {
   presetMode: 'approval', // 'approval' | 'completion'
@@ -50,9 +56,13 @@ const uiPdf = {
 /* ==================== PACKET CONFIG & CONTEXT BUILDER ==================== */
 function getNormalizedPacketConfig(trip) {
   const saved = Array.isArray(trip.packetConfig) ? trip.packetConfig : [];
-  const savedMap = new Map(saved.map((c) => [c.id, c]));
+  // Detect legacy v1.x packetConfig (had deo_proposal instead of forwarding_letter): migrate cleanly to v2.0 defaults!
+  const isLegacyConfig = saved.length > 0 && !saved.some((c) => c.id === 'forwarding_letter');
+  if (isLegacyConfig) {
+    return PACKET_DOC_CATALOG.map((def) => ({ ...def, enabled: def.defaultOn }));
+  }
 
-  // Keep saved order for known docs, append any missing catalog docs at end
+  const savedMap = new Map(saved.map((c) => [c.id, c]));
   const ordered = [];
   for (const item of saved) {
     const def = PACKET_DOC_CATALOG.find((d) => d.id === item.id);
@@ -90,8 +100,11 @@ function buildRenderContext(trip, presetMode = uiPdf.presetMode) {
   }));
 
   const uniqueTeacherIds = new Set(dutiesExpanded.map((d) => d.teacherId).filter(Boolean));
+  const uniqueTeachersCount = uniqueTeacherIds.size;
   const femaleTeachersCount = Array.from(uniqueTeacherIds).filter((id) => tchMap.get(id)?.gender === 'F').length;
-  const leadDuty = dutiesExpanded.find((d) => String(d.role || '').includes('મુખ્ય')) || dutiesExpanded[0];
+  const leadDuty = dutiesExpanded.find((d) =>
+    String(d.role || '').includes('કન્વીનર') || String(d.role || '').includes('મુખ્ય')
+  ) || dutiesExpanded[0];
   const leadTeacher = leadDuty?.teacher || null;
 
   const tourPhotos = state.attachments.filter((a) => a.category === 'tour_photo');
@@ -110,11 +123,14 @@ function buildRenderContext(trip, presetMode = uiPdf.presetMode) {
     girlsCount,
     buses,
     dutiesExpanded,
+    uniqueTeachersCount,
     femaleTeachersCount,
     leadTeacher,
     ledger: state.ledger || [],
     tourPhotos,
-    proofAttachments
+    proofAttachments,
+    pageRanges: {},
+    attRanges: {}
   };
 }
 
@@ -125,6 +141,12 @@ async function persistTripPatch(trip, patch) {
     updatedAt: new Date().toISOString()
   });
   await refreshTrips();
+}
+
+/* ==================== PUBLIC HELPER FOR ROSTER TICKET COUNTER BUTTON ==================== */
+export async function exportTicketCounterPdf(trip) {
+  if (!trip) return;
+  await generateSingleDocumentPdf(trip, 'ticket_age_list', document.getElementById('pdf-panel'));
 }
 
 /* ==================== MAIN PDF PACKET VIEW ==================== */
@@ -184,17 +206,38 @@ function renderBuilderSubTab(panel, trip) {
   const preset = uiPdf.presetMode;
   const pm = getMergedPacketMeta(trip);
   const presetDocs = allDocs.filter((d) => d.preset === preset);
+  const officialDocs = presetDocs.filter((d) => d.official !== false);
+  const optionalDocs = presetDocs.filter((d) => d.official === false);
   const enabledDocs = presetDocs.filter((d) => d.enabled);
   const enabledProofs = preset === 'approval'
     ? state.attachments.filter((a) => a.category !== 'tour_photo' && a.includeInPdf !== false)
     : [];
 
-  const partLabelMap = {
-    A: t('partALabel'),
-    B: t('partBLabel'),
-    C: t('partCLabel'),
-    D: t('partDLabel')
-  };
+  const assignedBuses = state.vehicles.filter((v) => (trip.busIds || []).includes(v.id));
+  const anyNoFire = assignedBuses.some((v) => v.hasFireSafety === false);
+
+  const renderDocList = (list) => list.map((doc) => {
+    const idx = presetDocs.findIndex((x) => x.id === doc.id);
+    return `
+      <div class="list-card packet-doc-row ${doc.enabled ? 'doc-on' : 'doc-off'}">
+        <label class="packet-doc-left">
+          <input type="checkbox" data-doc-toggle="${escapeHtml(doc.id)}" ${doc.enabled ? 'checked' : ''} style="width:19px; height:19px; accent-color:#1E3A5F; flex-shrink:0;" />
+          <div>
+            <div class="list-card-title" style="font-size:14.2px;">
+              <span class="badge ${doc.official ? 'badge-primary' : 'badge-neutral'}" style="font-size:11px;">${escapeHtml(doc.part)}</span>
+              <span>${escapeHtml(doc.titleGu)}</span>
+            </div>
+          </div>
+        </label>
+        <div class="btn-row">
+          <button type="button" class="icon-btn" style="height:34px; min-width:34px;" data-doc-move="${escapeHtml(doc.id)}" data-dir="-1" ${idx <= 0 ? 'disabled' : ''} title="Move Up">↑</button>
+          <button type="button" class="icon-btn" style="height:34px; min-width:34px;" data-doc-move="${escapeHtml(doc.id)}" data-dir="1" ${idx >= presetDocs.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-doc-preview="${escapeHtml(doc.id)}">👁 ${escapeHtml(t('previewDocBtn'))}</button>
+          <button type="button" class="btn btn-accent btn-sm" data-doc-single="${escapeHtml(doc.id)}">⬇ ${escapeHtml(t('singleDocPdfBtn'))}</button>
+        </div>
+      </div>
+    `;
+  }).join('');
 
   panel.innerHTML = `
     <div class="card">
@@ -208,12 +251,18 @@ function renderBuilderSubTab(panel, trip) {
 
       <div class="preset-switch-row">
         <button type="button" class="preset-card-btn ${preset === 'approval' ? 'active' : ''}" data-preset="approval">
-          <span>📋 ${escapeHtml(t('presetApproval'))}</span>
+          <span>📋 ${escapeHtml(t('presetOfficialDeo'))}</span>
         </button>
         <button type="button" class="preset-card-btn ${preset === 'completion' ? 'active' : ''}" data-preset="completion">
           <span>🏁 ${escapeHtml(t('presetCompletion'))}</span>
         </button>
       </div>
+
+      ${(preset === 'approval' && anyNoFire) ? `
+        <div class="alert alert-danger" style="margin-bottom:12px;">
+          <span>🧯 ${escapeHtml(t('fireCertWarn'))}</span>
+        </div>
+      ` : ''}
 
       <div class="alert alert-info" style="margin-bottom:14px;">
         <span>ℹ️ ${escapeHtml(t('packetTipNotice'))}</span>
@@ -243,9 +292,12 @@ function renderBuilderSubTab(panel, trip) {
           <span class="badge badge-primary">${escapeHtml(t('selectedDocsCount'))}: ${enabledDocs.length}/${presetDocs.length}</span>
           ${preset === 'approval' ? `<span class="badge badge-accent">📎 ${escapeHtml(t('attachedProofsCount'))}: ${enabledProofs.length}</span>` : ''}
         </div>
-        <button type="button" class="btn btn-primary" id="btn-gen-packet">
-          📥 ${escapeHtml(preset === 'approval' ? t('generateFullPdfBtn') : t('generateCompletionPdfBtn'))}
-        </button>
+        <div class="btn-row">
+          ${preset === 'approval' ? `<button type="button" class="btn btn-secondary btn-sm" id="btn-quick-ticket-pdf">🎫 ${escapeHtml(t('downloadTicketPdfBtn'))}</button>` : ''}
+          <button type="button" class="btn btn-primary" id="btn-gen-packet">
+            📥 ${escapeHtml(preset === 'approval' ? t('generateFullPdfBtn') : t('generateCompletionPdfBtn'))}
+          </button>
+        </div>
       </div>
 
       <div class="hidden" id="pdf-gen-progress" style="margin-bottom:14px;">
@@ -256,28 +308,21 @@ function renderBuilderSubTab(panel, trip) {
         <div class="meter-track"><div class="meter-fill" id="pdf-prog-bar" style="width:0%;"></div></div>
       </div>
 
-      <div class="item-list">
-        ${presetDocs.map((doc, idx) => `
-          <div class="list-card packet-doc-row ${doc.enabled ? 'doc-on' : 'doc-off'}">
-            <label class="packet-doc-left">
-              <input type="checkbox" data-doc-toggle="${escapeHtml(doc.id)}" ${doc.enabled ? 'checked' : ''} style="width:19px; height:19px; accent-color:#1E3A5F; flex-shrink:0;" />
-              <div>
-                <div class="list-card-title" style="font-size:14.5px;">
-                  <span class="badge badge-neutral" style="font-size:11px;">${escapeHtml(doc.part)}</span>
-                  <span>${escapeHtml(doc.titleGu)}</span>
-                </div>
-                <div class="form-hint">${escapeHtml(partLabelMap[doc.part] || '')}</div>
-              </div>
-            </label>
-            <div class="btn-row">
-              <button type="button" class="icon-btn" style="height:34px; min-width:34px;" data-doc-move="${escapeHtml(doc.id)}" data-dir="-1" ${idx === 0 ? 'disabled' : ''} title="Move Up">↑</button>
-              <button type="button" class="icon-btn" style="height:34px; min-width:34px;" data-doc-move="${escapeHtml(doc.id)}" data-dir="1" ${idx === presetDocs.length - 1 ? 'disabled' : ''} title="Move Down">↓</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-doc-preview="${escapeHtml(doc.id)}">👁 ${escapeHtml(t('previewDocBtn'))}</button>
-              <button type="button" class="btn btn-accent btn-sm" data-doc-single="${escapeHtml(doc.id)}">⬇ ${escapeHtml(t('singleDocPdfBtn'))}</button>
-            </div>
-          </div>
-        `).join('')}
+      <div class="card-title" style="font-size:14.5px; margin-bottom:8px;">
+        📌 ${escapeHtml(preset === 'approval' ? t('officialFormsHeading') : t('partDLabel'))}
       </div>
+      <div class="item-list" style="margin-bottom:18px;">
+        ${renderDocList(officialDocs)}
+      </div>
+
+      ${optionalDocs.length > 0 ? `
+        <div class="card-title" style="font-size:14.5px; margin-bottom:8px; color:#526277;">
+          📂 ${escapeHtml(t('optionalFormsHeading'))}
+        </div>
+        <div class="item-list">
+          ${renderDocList(optionalDocs)}
+        </div>
+      ` : ''}
     </div>
   `;
 
@@ -293,6 +338,10 @@ function renderBuilderSubTab(panel, trip) {
   });
   panel.querySelector('#pb-consent-mode')?.addEventListener('change', async (e) => {
     await persistTripPatch(trip, { packetMeta: { ...pm, consentMode: e.target.value } });
+  });
+
+  panel.querySelector('#btn-quick-ticket-pdf')?.addEventListener('click', () => {
+    generateSingleDocumentPdf(trip, 'ticket_age_list', panel);
   });
 
   panel.querySelectorAll('[data-doc-toggle]').forEach((cb) => {
@@ -340,7 +389,7 @@ function renderBuilderSubTab(panel, trip) {
   });
 }
 
-/* ==================== 2. EDITABLE LETTER, SMC THARAAV & BUDGET FIELDS SUB-TAB ==================== */
+/* ==================== 2. EDITABLE LETTER, SMDC/SMC THARAAV & BUDGET FIELDS SUB-TAB ==================== */
 function renderFieldsSubTab(panel, trip) {
   const pm = getMergedPacketMeta(trip);
   const attCnt = state.tripParticipants.filter((p) => p.attending).length;
@@ -366,6 +415,11 @@ function renderFieldsSubTab(panel, trip) {
           </div>
 
           <div class="form-group full">
+            <label class="form-label" for="pm-deo-ref">${escapeHtml(t('deoCircularRefLabel'))}</label>
+            <input id="pm-deo-ref" class="input" type="text" value="${escapeHtml(pm.deoCircularRef || '')}" placeholder="${escapeHtml(t('deoCircularRefPh'))}" />
+          </div>
+
+          <div class="form-group full">
             <label class="form-label" for="pm-deo">${escapeHtml(t('deoAddresseeLabel'))}</label>
             <textarea id="pm-deo" class="textarea" rows="3">${escapeHtml(pm.deoAddressee || '')}</textarea>
           </div>
@@ -384,11 +438,20 @@ function renderFieldsSubTab(panel, trip) {
             <textarea id="pm-rto" class="textarea" rows="3">${escapeHtml(pm.rtoOffice || '')}</textarea>
           </div>
 
-          <!-- SMC Tharaav Book Section -->
+          <!-- SMDC / SMC / Trust Tharaav Book Section -->
           <div class="form-group full" style="margin-top:8px;">
             <div class="card-title" style="font-size:15px; border-bottom:1.5px solid #DCE3EC; padding-bottom:5px;">
               📘 ${escapeHtml(t('smcSectionTitle'))}
             </div>
+          </div>
+
+          <div class="form-group full">
+            <label class="form-label" for="pm-gov-body">${escapeHtml(t('govBodyTypeLabel'))}</label>
+            <select id="pm-gov-body" class="select">
+              <option value="smdc" ${(pm.govBodyType || 'smdc') === 'smdc' ? 'selected' : ''}>${escapeHtml(t('govBodySmdc'))}</option>
+              <option value="smc" ${pm.govBodyType === 'smc' ? 'selected' : ''}>${escapeHtml(t('govBodySmc'))}</option>
+              <option value="trust" ${pm.govBodyType === 'trust' ? 'selected' : ''}>${escapeHtml(t('govBodyTrust'))}</option>
+            </select>
           </div>
 
           <div class="form-group">
@@ -495,16 +558,25 @@ function renderFieldsSubTab(panel, trip) {
     </div>
   `;
 
+  panel.querySelector('#pm-gov-body').addEventListener('change', (e) => {
+    const newGov = getGovBodyNames(e.target.value);
+    const ta = panel.querySelector('#pm-smc-text');
+    ta.value = ta.value
+      .replace(/શાળા વ્યવસ્થાપન અને વિકાસ સમિતિ \(SMDC\)|શાળા વ્યવસ્થાપન સમિતિ \(SMC\)|શાળા સંચાલક મંડળ/g, newGov.full);
+  });
+
   panel.querySelector('#packet-fields-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const updatedMeta = {
       ...pm,
       outwardNo: panel.querySelector('#pm-outward').value.trim(),
       outwardDate: panel.querySelector('#pm-date').value,
+      deoCircularRef: panel.querySelector('#pm-deo-ref').value.trim(),
       deoAddressee: panel.querySelector('#pm-deo').value.trim(),
       deoExtraNote: panel.querySelector('#pm-deo-note').value.trim(),
       policeStation: panel.querySelector('#pm-police').value.trim(),
       rtoOffice: panel.querySelector('#pm-rto').value.trim(),
+      govBodyType: panel.querySelector('#pm-gov-body').value || 'smdc',
       smcDate: panel.querySelector('#pm-smc-date').value,
       smcTime: panel.querySelector('#pm-smc-time').value,
       smcResNo: panel.querySelector('#pm-smc-no').value.trim(),
@@ -530,7 +602,7 @@ function renderFieldsSubTab(panel, trip) {
   });
 }
 
-/* ==================== 3. VEHICLE PROOFS & PDF/IMAGE MERGER SUB-TAB ==================== */
+/* ==================== 3. VEHICLE PROOFS, ST LETTER, POLICE/RTO RECEIPTS & MERGER ==================== */
 function renderAttachmentsSubTab(panel, trip) {
   const proofs = state.attachments.filter((a) => a.category !== 'tour_photo');
 
@@ -583,6 +655,7 @@ function renderAttachmentsSubTab(panel, trip) {
                     <span class="badge ${att.mimeType === 'application/pdf' ? 'badge-danger' : 'badge-accent'}">
                       ${att.mimeType === 'application/pdf' ? `PDF · ${att.pageCount || 1} pg` : 'IMG · 1 pg'}
                     </span>
+                    ${ATTEST_CATS.has(att.category) ? `<span class="badge badge-primary">આચાર્ય પ્રમાણિત</span>` : ''}
                   </div>
                   <div class="list-card-meta">
                     <span>${escapeHtml(att.fileName || '')}</span>
@@ -818,27 +891,103 @@ function renderTourPhotosSubTab(panel, trip) {
   });
 }
 
-/* ==================== 5. DOCUMENT PREVIEW MODAL ==================== */
+/* ==================== 5. OFFICIAL SEQUENCE PLANNER (INTERLEAVES PROOFS 9-15 & RECEIPTS 16-17) ==================== */
+function buildUnifiedPacketSequence(selectedDocs, loadedProofs, presetMode) {
+  if (presetMode !== 'approval') {
+    return selectedDocs.map((doc) => ({ type: 'doc', doc }));
+  }
+
+  const midProofs = loadedProofs
+    .filter((p) => MID_VEHICLE_ORDER.includes(p.att.category))
+    .sort((a, b) => MID_VEHICLE_ORDER.indexOf(a.att.category) - MID_VEHICLE_ORDER.indexOf(b.att.category));
+  const policeReceipts = loadedProofs.filter((p) => p.att.category === 'police_receipt');
+  const rtoReceipts = loadedProofs.filter((p) => p.att.category === 'rto_receipt');
+  const endProofs = loadedProofs.filter(
+    (p) => !MID_VEHICLE_ORDER.includes(p.att.category) && p.att.category !== 'police_receipt' && p.att.category !== 'rto_receipt'
+  );
+
+  const items = [];
+  let midInserted = false;
+  let polInserted = false;
+  let rtoInserted = false;
+
+  for (const doc of selectedDocs) {
+    // Place items 9–15 right before police_letter / rto_letter / cert_id_cards if route_schedule wasn't selected
+    if (!midInserted && ['police_letter', 'rto_letter', 'cert_id_cards', 'cert_fire_safety'].includes(doc.id)) {
+      midProofs.forEach((p) => items.push({ type: 'proof', proof: p }));
+      midInserted = true;
+    }
+
+    items.push({ type: 'doc', doc });
+
+    if (doc.id === 'route_schedule' && !midInserted) {
+      midProofs.forEach((p) => items.push({ type: 'proof', proof: p }));
+      midInserted = true;
+    }
+    if (doc.id === 'police_letter' && !polInserted) {
+      policeReceipts.forEach((p) => items.push({ type: 'proof', proof: p }));
+      polInserted = true;
+    }
+    if (doc.id === 'rto_letter' && !rtoInserted) {
+      rtoReceipts.forEach((p) => items.push({ type: 'proof', proof: p }));
+      rtoInserted = true;
+    }
+  }
+
+  if (!midInserted) midProofs.forEach((p) => items.push({ type: 'proof', proof: p }));
+  if (!polInserted) policeReceipts.forEach((p) => items.push({ type: 'proof', proof: p }));
+  if (!rtoInserted) rtoReceipts.forEach((p) => items.push({ type: 'proof', proof: p }));
+  endProofs.forEach((p) => items.push({ type: 'proof', proof: p }));
+
+  return items;
+}
+
+function computePreviewPageMaps(trip, ctx, presetMode) {
+  const docs = getNormalizedPacketConfig(trip).filter((d) => d.preset === presetMode && d.enabled);
+  const proofs = presetMode === 'approval'
+    ? ctx.proofAttachments.filter((a) => a.includeInPdf !== false).map((att) => ({
+        att,
+        pageCount: att.mimeType === 'application/pdf' ? (Number(att.pageCount) || 1) : 1
+      }))
+    : [];
+
+  const seq = buildUnifiedPacketSequence(docs, proofs, presetMode);
+  const indexRows = [];
+  const pageRanges = {};
+  const attRanges = {};
+  let cursor = 1;
+
+  for (const item of seq) {
+    if (item.type === 'doc') {
+      const cnt = (item.doc.id === 'cover_index' || item.doc.id === 'parishisht_1')
+        ? 1
+        : Math.max(1, renderTemplateInnerPages(item.doc.id, ctx).length);
+      pageRanges[item.doc.id] = { start: cursor, end: cursor + cnt - 1 };
+      indexRows.push({ title: item.doc.titleGu, pageCount: cnt, startPage: cursor, endPage: cursor + cnt - 1 });
+      cursor += cnt;
+    } else {
+      const cnt = item.proof.pageCount;
+      const cat = item.proof.att.category;
+      const s = cursor;
+      const e = cursor + cnt - 1;
+      if (!attRanges[cat]) attRanges[cat] = { start: s, end: e };
+      else attRanges[cat] = { start: Math.min(attRanges[cat].start, s), end: Math.max(attRanges[cat].end, e) };
+      indexRows.push({ title: `જોડાણ: ${item.proof.att.label}`, pageCount: cnt, startPage: s, endPage: e });
+      cursor += cnt;
+    }
+  }
+
+  ctx.pageRanges = pageRanges;
+  ctx.attRanges = attRanges;
+  ctx.indexRows = indexRows;
+  ctx.totalPages = cursor - 1;
+}
+
+/* ==================== 6. DOCUMENT PREVIEW MODAL ==================== */
 function openDocumentPreviewModal(trip, docId) {
   const ctx = buildRenderContext(trip, uiPdf.presetMode);
-  if (docId === 'cover_index') {
-    const docs = getNormalizedPacketConfig(trip).filter((d) => d.preset === uiPdf.presetMode && d.enabled);
-    let cursor = 1;
-    ctx.indexRows = docs.map((d) => {
-      const cnt = d.id === 'cover_index' ? 1 : Math.max(1, renderTemplateInnerPages(d.id, ctx).length);
-      const row = { title: d.titleGu, pageCount: cnt, startPage: cursor, endPage: cursor + cnt - 1 };
-      cursor += cnt;
-      return row;
-    });
-    if (uiPdf.presetMode === 'approval') {
-      const proofs = ctx.proofAttachments.filter((a) => a.includeInPdf !== false);
-      for (const att of proofs) {
-        const cnt = att.mimeType === 'application/pdf' ? (Number(att.pageCount) || 1) : 1;
-        ctx.indexRows.push({ title: `જોડાણ: ${att.label}`, pageCount: cnt, startPage: cursor, endPage: cursor + cnt - 1 });
-        cursor += cnt;
-      }
-    }
-    ctx.totalPages = cursor - 1;
+  if (docId === 'cover_index' || docId === 'parishisht_1') {
+    computePreviewPageMaps(trip, ctx, uiPdf.presetMode);
   }
 
   const pages = renderTemplateWrappedPages(docId, ctx, 1, null);
@@ -867,16 +1016,23 @@ function openDocumentPreviewModal(trip, docId) {
   });
 }
 
-/* ==================== 6. TWO-PASS PDF COMPILER & pdf-lib ATTACHMENT MERGER ==================== */
+/* ==================== 7. TWO-PASS PDF COMPILER & pdf-lib ATTACHMENT MERGER ==================== */
 function renderProofImageA4Html(att, ctx, pageNum, totalPages) {
   const isSerif = ctx.formalFont === 'Noto Serif Gujarati';
   const credit = APP_CREDIT;
+  const needsAttest = ATTEST_CATS.has(att.category);
   return `
     <div class="a4-page ${isSerif ? 'font-serif' : ''}">
       <div class="pdf-doc-banner" style="margin-bottom:8px;">જોડાણ પુરાવો : ${escapeHtml(att.label)}</div>
       <div style="flex:1; display:flex; align-items:center; justify-content:center; border:1px solid #CBD5E1; border-radius:8px; padding:10px; background:#FAFBFD; overflow:hidden;">
         <img src="${att.dataUrl}" alt="" style="max-width:100%; max-height:100%; object-fit:contain;" />
       </div>
+      ${needsAttest ? `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px;">
+          <span class="pdf-attest-stamp">આચાર્ય દ્વારા પ્રમાણિત (ક્રમ ૧૦–૧૫)</span>
+          <span style="font-size:11.5px; font-weight:700; color:#1E3A5F;">આચાર્ય નો સહી સિક્કો : ______________________</span>
+        </div>
+      ` : ''}
       <div class="pdf-footer">
         <span>${escapeHtml(credit)}</span>
         <span>${escapeHtml(ctx.trip?.title || '')}</span>
@@ -920,6 +1076,10 @@ async function generateSingleDocumentPdf(trip, docId, panel) {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
 
     const ctx = buildRenderContext(trip, uiPdf.presetMode);
+    if (docId === 'cover_index' || docId === 'parishisht_1') {
+      computePreviewPageMaps(trip, ctx, uiPdf.presetMode);
+    }
+
     const inners = renderTemplateInnerPages(docId, ctx);
     const total = inners.length;
     const pagesHtml = renderTemplateWrappedPages(docId, ctx, 1, total);
@@ -935,7 +1095,7 @@ async function generateSingleDocumentPdf(trip, docId, panel) {
     }
 
     const outBytes = await pdfDoc.save();
-    const safeTrip = String(trip.title || 'ShalaPravas').replace(/[^A-Za-z0-9\u0A80-\u0AFF_-]/g, '_').slice(0, 32);
+    const safeTrip = String(trip.title || 'ShalaPravas').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 28) || 'ShalaPravas';
     downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${safeTrip}_${docId}.pdf`);
     showToast(t('pdfReadyMsg'), 'success');
   } catch (err) {
@@ -987,57 +1147,60 @@ async function generateFullPacketPdf(trip, presetMode, panel) {
 
     const ctx = buildRenderContext(trip, presetMode);
 
-    // ===== PASS 1: Compute exact page counts for generated docs + uploaded PDFs/images =====
-    const hasCover = selectedDocs.some((d) => d.id === 'cover_index');
-    const bodyDocs = selectedDocs.filter((d) => d.id !== 'cover_index');
-
-    const indexRows = [];
-    const docPlan = [];
-    let cursor = 1;
-
-    if (hasCover) {
-      indexRows.push({
-        title: 'આવરણ પૃષ્ઠ અને અનુક્રમણિકા',
-        pageCount: 1,
-        startPage: 1,
-        endPage: 1
-      });
-      cursor = 2;
-    }
-
-    for (const d of bodyDocs) {
-      const innerPages = renderTemplateInnerPages(d.id, ctx);
-      const cnt = innerPages.length;
-      if (cnt === 0) continue;
-      indexRows.push({ title: d.titleGu, pageCount: cnt, startPage: cursor, endPage: cursor + cnt - 1 });
-      docPlan.push({ doc: d, innerPages, startPage: cursor });
-      cursor += cnt;
-    }
-
+    // Load PDF proofs up front so exact page counts are known before Pass 1
     const loadedProofs = [];
     for (const att of includedProofs) {
       if (att.mimeType === 'application/pdf' && att.pdfBytes) {
         try {
           const srcDoc = await window.PDFLib.PDFDocument.load(att.pdfBytes, { ignoreEncryption: true });
-          const cnt = srcDoc.getPageCount();
-          indexRows.push({ title: `જોડાણ: ${att.label}`, pageCount: cnt, startPage: cursor, endPage: cursor + cnt - 1 });
-          loadedProofs.push({ att, kind: 'pdf', srcDoc, pageCount: cnt, startPage: cursor });
-          cursor += cnt;
+          loadedProofs.push({ att, kind: 'pdf', srcDoc, pageCount: srcDoc.getPageCount() });
         } catch (err) {
           console.warn('Could not load attached PDF:', att.label, err);
         }
       } else if (att.dataUrl) {
-        indexRows.push({ title: `જોડાણ: ${att.label}`, pageCount: 1, startPage: cursor, endPage: cursor });
-        loadedProofs.push({ att, kind: 'img', pageCount: 1, startPage: cursor });
-        cursor += 1;
+        loadedProofs.push({ att, kind: 'img', pageCount: 1 });
+      }
+    }
+
+    // ===== PASS 1: Compute exact sequential page ranges for every doc & proof =====
+    const sequence = buildUnifiedPacketSequence(selectedDocs, loadedProofs, presetMode);
+    const indexRows = [];
+    const pageRanges = {};
+    const attRanges = {};
+    const resolvedPlan = [];
+    let cursor = 1;
+
+    for (const item of sequence) {
+      if (item.type === 'doc') {
+        const isDynamicIndex = item.doc.id === 'cover_index' || item.doc.id === 'parishisht_1';
+        const cnt = isDynamicIndex ? 1 : renderTemplateInnerPages(item.doc.id, ctx).length;
+        if (cnt === 0) continue;
+        const start = cursor;
+        const end = cursor + cnt - 1;
+        pageRanges[item.doc.id] = { start, end };
+        indexRows.push({ title: item.doc.titleGu, pageCount: cnt, startPage: start, endPage: end });
+        resolvedPlan.push({ type: 'doc', doc: item.doc, startPage: start, pageCount: cnt });
+        cursor += cnt;
+      } else {
+        const cnt = item.proof.pageCount;
+        const start = cursor;
+        const end = cursor + cnt - 1;
+        const cat = item.proof.att.category;
+        if (!attRanges[cat]) attRanges[cat] = { start, end };
+        else attRanges[cat] = { start: Math.min(attRanges[cat].start, start), end: Math.max(attRanges[cat].end, end) };
+        indexRows.push({ title: `જોડાણ: ${item.proof.att.label}`, pageCount: cnt, startPage: start, endPage: end });
+        resolvedPlan.push({ type: 'proof', proof: item.proof, startPage: start, pageCount: cnt });
+        cursor += cnt;
       }
     }
 
     const totalPages = cursor - 1;
+    ctx.pageRanges = pageRanges;
+    ctx.attRanges = attRanges;
     ctx.indexRows = indexRows;
     ctx.totalPages = totalPages;
 
-    // ===== PASS 2: Render HTML pages & merge uploaded PDFs into one numbered pdf-lib document =====
+    // ===== PASS 2: Render HTML pages & merge uploaded PDFs in exact official order =====
     const mergedPdf = await window.PDFLib.PDFDocument.create();
     const helvFont = await mergedPdf.embedFont(window.PDFLib.StandardFonts.Helvetica);
     const captureScale = window.innerWidth <= 768 ? 1.85 : 2.2;
@@ -1053,49 +1216,45 @@ async function generateFullPacketPdf(trip, presetMode, panel) {
       page.drawImage(jpgImg, { x: 0, y: 0, width: 595.28, height: 841.89 });
     };
 
-    if (hasCover) {
-      const [coverHtml] = renderTemplateWrappedPages('cover_index', ctx, 1, totalPages);
-      await addHtmlPage(coverHtml);
-    }
-
-    for (const entry of docPlan) {
-      const wrapped = renderTemplateWrappedPages(entry.doc.id, ctx, entry.startPage, totalPages);
-      for (const pageHtml of wrapped) {
-        await addHtmlPage(pageHtml);
-      }
-    }
-
-    if (loadedProofs.length > 0) {
-      setProgress(t('pdfMergingAtt'), 94);
-    }
-
-    for (const item of loadedProofs) {
-      if (item.kind === 'img') {
-        const imgPageHtml = renderProofImageA4Html(item.att, ctx, item.startPage, totalPages);
-        await addHtmlPage(imgPageHtml);
-      } else if (item.kind === 'pdf') {
-        const copied = await mergedPdf.copyPages(item.srcDoc, item.srcDoc.getPageIndices());
-        copied.forEach((pg, offset) => {
-          const pNum = item.startPage + offset;
-          const { width } = pg.getSize();
-          const stamp = `Page ${pNum} / ${totalPages}`;
-          pg.drawText(stamp, {
-            x: Math.max(24, width - 86),
-            y: 14,
-            size: 8.5,
-            font: helvFont,
-            color: window.PDFLib.rgb(0.28, 0.34, 0.42)
+    for (const step of resolvedPlan) {
+      if (step.type === 'doc') {
+        const wrapped = renderTemplateWrappedPages(step.doc.id, ctx, step.startPage, totalPages);
+        for (const pageHtml of wrapped) {
+          await addHtmlPage(pageHtml);
+        }
+      } else {
+        const item = step.proof;
+        if (item.kind === 'img') {
+          const imgPageHtml = renderProofImageA4Html(item.att, ctx, step.startPage, totalPages);
+          await addHtmlPage(imgPageHtml);
+        } else if (item.kind === 'pdf') {
+          setProgress(t('pdfMergingAtt'), Math.min(96, Math.round((renderedCount / Math.max(1, totalPages)) * 92) + 4));
+          const copied = await mergedPdf.copyPages(item.srcDoc, item.srcDoc.getPageIndices());
+          const needsAttest = ATTEST_CATS.has(item.att.category);
+          copied.forEach((pg, offset) => {
+            const pNum = step.startPage + offset;
+            const { width } = pg.getSize();
+            const stamp = needsAttest
+              ? `Principal Attested  |  Page ${pNum} / ${totalPages}`
+              : `Page ${pNum} / ${totalPages}`;
+            pg.drawText(stamp, {
+              x: Math.max(24, width - (needsAttest ? 178 : 86)),
+              y: 14,
+              size: 8.5,
+              font: helvFont,
+              color: window.PDFLib.rgb(0.18, 0.28, 0.42)
+            });
+            mergedPdf.addPage(pg);
+            renderedCount++;
           });
-          mergedPdf.addPage(pg);
-          renderedCount++;
-        });
+        }
       }
     }
 
     setProgress('PDF ફાઈલ તૈયાર છે...', 100);
     const outBytes = await mergedPdf.save();
     const safeTitle = String(trip.title || 'ShalaPravas').replace(/[^A-Za-z0-9_-]/g, '_').replace(/_+/g, '_').slice(0, 28) || 'ShalaPravas';
-    const suffix = presetMode === 'completion' ? 'PurnataFile' : 'ManjuriFile';
+    const suffix = presetMode === 'completion' ? 'PurnataFile' : 'DEO_ManjuriFile';
     downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${safeTitle}_${suffix}.pdf`);
     showToast(`${t('pdfReadyMsg')} (${toGuDigits(totalPages)} પાનાં)`, 'success', 3800);
   } catch (err) {

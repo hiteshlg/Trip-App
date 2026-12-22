@@ -21,6 +21,7 @@ export const DEFAULT_META = {
   schoolProfile: {
     name: '',
     dise: '',
+    schoolType: 'સરકારી માધ્યમિક શાળા',
     address: '',
     taluka: '',
     district: '',

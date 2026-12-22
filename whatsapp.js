@@ -34,7 +34,7 @@ function getLeadAndPrincipalContacts(trip) {
   const sp = state.meta?.schoolProfile || {};
   const tchMap = new Map(state.teachers.map((x) => [x.id, x]));
   const duties = trip.duties || [];
-  const leadDuty = duties.find((d) => String(d.role || '').includes('મુખ્ય')) || duties[0];
+  const leadDuty = duties.find((d) => String(d.role || '').includes('કન્વીનર') || String(d.role || '').includes('મુખ્ય')) || duties[0];
   const leadTeacher = leadDuty ? tchMap.get(leadDuty.teacherId) : null;
 
   const contacts = [];

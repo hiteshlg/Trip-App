@@ -11,6 +11,7 @@ import {
   setRosterSubTab
 } from './state.js';
 import { t } from './i18n.js';
+import { exportTicketCounterPdf } from './pdf-pack.js';
 import {
   escapeHtml,
   uid,
@@ -19,6 +20,9 @@ import {
   formatBytes,
   formatDateIN,
   formatINR,
+  toGuDigits,
+  calculateAgeYears,
+  summarizeAgeBrackets,
   getInitials,
   normalizeStd,
   normalizeGender,
@@ -236,7 +240,10 @@ function renderStudentListTab(panel) {
                 </div>
                 <div class="list-card-meta">
                   ${st.parentMobile ? `<span>📞 <a href="tel:${escapeHtml(st.parentMobile)}" class="phone-link">${escapeHtml(st.parentMobile)}</a></span>` : ''}
-                  ${st.dob ? `<span>🎂 ${escapeHtml(formatDateIN(st.dob))}</span>` : ''}
+                  ${st.dob ? (() => {
+                    const ageNow = calculateAgeYears(st.dob);
+                    return `<span>🎂 ${escapeHtml(formatDateIN(st.dob))}${ageNow !== null ? ` <strong>(${ageNow} ${escapeHtml(t('ageYearsShort'))})</strong>` : ''}</span>`;
+                  })() : ''}
                   ${st.medicalNote ? `<span class="medical-pill">⚠️ ${escapeHtml(st.medicalNote)}</span>` : ''}
                 </div>
               </div>
@@ -371,7 +378,7 @@ export function openStudentModal(existing = null) {
         </div>
 
         <div class="form-group">
-          <label class="form-label" for="sm-dob">${escapeHtml(t('stDob'))}</label>
+          <label class="form-label" for="sm-dob">${escapeHtml(t('stDob'))} <span id="sm-age-live" class="badge badge-neutral" style="margin-left:4px;"></span></label>
           <input id="sm-dob" class="input" type="date" value="${escapeHtml(st.dob || '')}" />
         </div>
 
@@ -433,6 +440,22 @@ export function openStudentModal(existing = null) {
       let loadedImg = null;
       let rotateDeg = 0;
       let zoomVal = 1;
+
+      const dobInput = host.querySelector('#sm-dob');
+      const ageLive = host.querySelector('#sm-age-live');
+      const syncAgeLive = () => {
+        const a = calculateAgeYears(dobInput.value);
+        if (a !== null) {
+          ageLive.textContent = `${a} ${t('ageYearsShort')}`;
+          ageLive.classList.remove('hidden');
+        } else {
+          ageLive.textContent = '';
+          ageLive.classList.add('hidden');
+        }
+      };
+      syncAgeLive();
+      dobInput.addEventListener('change', syncAgeLive);
+      dobInput.addEventListener('input', syncAgeLive);
 
       const previewBox = host.querySelector('#sm-photo-preview');
       const rotBtn = host.querySelector('#sm-photo-rot');
@@ -1455,6 +1478,7 @@ async function upsertParticipant(trip, studentId, patch) {
     attending: false,
     consentReceived: false,
     consentDate: '',
+    parentIdReceived: false,
     feeRequired: Number(trip.defaultFee) || 0,
     feePaid: 0,
     feeMode: 'cash',
@@ -1630,6 +1654,47 @@ function renderTripTrackerTab(panel) {
         </div>
       ` : ''}
 
+      ${attendingStudents.length > 0 ? (() => {
+        const ageInfo = summarizeAgeBrackets(attendingStudents, trip.startDate);
+        const staffCnt = new Set((trip.duties || []).map((d) => d.teacherId).filter(Boolean)).size;
+        return `
+          <div style="border:1.5px solid #B4C8E0; background:#F4F8FD; border-radius:12px; padding:14px; margin-bottom:14px;">
+            <div class="card-header" style="margin-bottom:8px;">
+              <div>
+                <h3 class="card-title" style="font-size:15px;">🎫 ${escapeHtml(t('ticketCounterTitle'))}</h3>
+                <p class="card-subtitle" style="font-size:12.5px;">${escapeHtml(t('ticketCounterSub'))} (${escapeHtml(formatDateIN(trip.startDate))})</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-primary btn-sm" id="btn-ticket-pdf">📄 ${escapeHtml(t('downloadTicketPdfBtn'))}</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btn-ticket-xlsx">📊 ${escapeHtml(t('downloadTicketExcelBtn'))}</button>
+              </div>
+            </div>
+
+            <div class="btn-row" style="margin-bottom:8px;">
+              ${ageInfo.slabs.below5.total > 0 ? `<span class="badge badge-accent">${escapeHtml(t('slabBelow5'))}: <strong>${ageInfo.slabs.below5.total}</strong></span>` : ''}
+              <span class="badge badge-primary">${escapeHtml(t('slab5to12'))}: <strong>${ageInfo.slabs.age5to12.total}</strong> (${escapeHtml(t('boyShort'))} ${ageInfo.slabs.age5to12.boys}, ${escapeHtml(t('girlShort'))} ${ageInfo.slabs.age5to12.girls})</span>
+              <span class="badge badge-primary">${escapeHtml(t('slab13to15'))}: <strong>${ageInfo.slabs.age13to15.total}</strong> (${escapeHtml(t('boyShort'))} ${ageInfo.slabs.age13to15.boys}, ${escapeHtml(t('girlShort'))} ${ageInfo.slabs.age13to15.girls})</span>
+              <span class="badge badge-primary">${escapeHtml(t('slabAbove15'))}: <strong>${ageInfo.slabs.above15.total}</strong> (${escapeHtml(t('boyShort'))} ${ageInfo.slabs.above15.boys}, ${escapeHtml(t('girlShort'))} ${ageInfo.slabs.above15.girls})</span>
+              <span class="badge badge-success">${escapeHtml(t('slabStaff'))}: <strong>${staffCnt}</strong></span>
+            </div>
+
+            ${ageInfo.byExactAge.length > 0 ? `
+              <div class="btn-row" style="margin-bottom:${ageInfo.missingDobStudents.length > 0 ? '8px' : '0'};">
+                ${ageInfo.byExactAge.map((row) => `
+                  <span class="badge badge-neutral">${row.age} ${escapeHtml(t('ageYearsShort'))}: <strong>${row.total}</strong> (${escapeHtml(t('boyShort'))} ${row.boys}, ${escapeHtml(t('girlShort'))} ${row.girls})</span>
+                `).join('')}
+              </div>
+            ` : ''}
+
+            ${ageInfo.missingDobStudents.length > 0 ? `
+              <div style="font-size:12px; color:#B45309; font-weight:600;">
+                ⚠️ ${ageInfo.missingDobStudents.length} ${escapeHtml(t('missingDobWarn'))}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      })() : ''}
+
       ${state.students.length === 0 ? `
         <div class="empty-state">
           <p class="empty-state-title">${escapeHtml(t('noStudentsTitle'))}</p>
@@ -1684,7 +1749,9 @@ function renderTripTrackerTab(panel) {
           const p = pMap.get(st.id);
           const att = Boolean(p?.attending);
           const cons = Boolean(p?.consentReceived);
+          const pidOk = Boolean(p?.parentIdReceived);
           const idp = Boolean(p?.idPrinted);
+          const ageTrip = calculateAgeYears(st.dob, trip.startDate);
           const paid = Number(p?.feePaid) || 0;
           const req = p?.feeRequired ?? (Number(trip.defaultFee) || 0);
           const feeDone = paid > 0 && paid >= req;
@@ -1702,6 +1769,7 @@ function renderTripTrackerTab(panel) {
                   </div>
                   <div class="list-card-meta">
                     ${st.parentMobile ? `<span>📞 ${escapeHtml(st.parentMobile)}</span>` : ''}
+                    ${ageTrip !== null ? `<span>🎂 ${ageTrip} ${escapeHtml(t('ageYearsShort'))}</span>` : ''}
                     ${st.medicalNote ? `<span class="medical-pill">⚠️ ${escapeHtml(st.medicalNote)}</span>` : ''}
                   </div>
                 </div>
@@ -1714,6 +1782,9 @@ function renderTripTrackerTab(panel) {
                 ${att ? `
                   <button type="button" class="pill-toggle ${cons ? 'on-success' : 'on-warn'}" data-act="cons" data-sid="${escapeHtml(st.id)}">
                     ${cons ? '✓' : '!'} ${escapeHtml(t('toggleConsent'))}
+                  </button>
+                  <button type="button" class="pill-toggle ${pidOk ? 'on-success' : ''}" data-act="pid" data-sid="${escapeHtml(st.id)}">
+                    ${pidOk ? '✓' : '○'} ${escapeHtml(t('toggleParentId'))}
                   </button>
                   <button type="button" class="pill-toggle ${feeDone ? 'on-success' : ''}" data-act="fee" data-sid="${escapeHtml(st.id)}">
                     ₹ ${paid > 0 ? formatINR(paid).replace('₹', '') : escapeHtml(t('feePendingTag'))}
@@ -1738,7 +1809,14 @@ function renderTripTrackerTab(panel) {
         if (!st) return;
 
         if (act === 'att') {
-          await upsertParticipant(trip, sid, { attending: !p?.attending });
+          const nextAtt = !p?.attending;
+          await upsertParticipant(trip, sid, { attending: nextAtt });
+          if (nextAtt && st.medicalNote) {
+            showToast(t('medicalTickCaution'), 'warning', 4500);
+          }
+          renderTripTrackerTab(panel);
+        } else if (act === 'pid') {
+          await upsertParticipant(trip, sid, { attending: true, parentIdReceived: !p?.parentIdReceived });
           renderTripTrackerTab(panel);
         } else if (act === 'cons') {
           const next = !p?.consentReceived;
@@ -1773,6 +1851,14 @@ function renderTripTrackerTab(panel) {
     renderTrackerRows();
   });
 
+  panel.querySelector('#btn-ticket-pdf')?.addEventListener('click', () => {
+    exportTicketCounterPdf(trip);
+  });
+
+  panel.querySelector('#btn-ticket-xlsx')?.addEventListener('click', () => {
+    exportTicketCounterExcel(trip, attendingStudents);
+  });
+
   panel.querySelector('#btn-tick-all').addEventListener('click', async () => {
     const list = getTripFilteredList();
     for (const st of list) {
@@ -1789,4 +1875,54 @@ function renderTripTrackerTab(panel) {
     }
     renderTripTrackerTab(panel);
   });
+}
+
+function exportTicketCounterExcel(trip, attendingStudents) {
+  const ageInfo = summarizeAgeBrackets(attendingStudents, trip.startDate);
+  const staffCnt = new Set((trip.duties || []).map((d) => d.teacherId).filter(Boolean)).size;
+
+  const summaryRows = [
+    ['ટિકિટ કાઉન્ટર — ઉંમર મુજબ વિદ્યાર્થી સારાંશ'],
+    ['પ્રવાસ', trip.title || ''],
+    ['પ્રવાસ તારીખ (ઉંમર ગણતરી તારીખ)', formatDateIN(trip.startDate)],
+    [''],
+    ['વય જૂથ (Ticket Slab)', 'કુમાર', 'કન્યા', 'કુલ'],
+    ['૫ વર્ષથી નાના (< 5)', ageInfo.slabs.below5.boys, ageInfo.slabs.below5.girls, ageInfo.slabs.below5.total],
+    ['૫ થી ૧૨ વર્ષ (5–12)', ageInfo.slabs.age5to12.boys, ageInfo.slabs.age5to12.girls, ageInfo.slabs.age5to12.total],
+    ['૧૩ થી ૧૫ વર્ષ (13–15)', ageInfo.slabs.age13to15.boys, ageInfo.slabs.age13to15.girls, ageInfo.slabs.age13to15.total],
+    ['૧૫ વર્ષથી મોટા (> 15)', ageInfo.slabs.above15.boys, ageInfo.slabs.above15.girls, ageInfo.slabs.above15.total],
+    ['જન્મ તારીખ બાકી (DOB Missing)', ageInfo.slabs.unknown.boys, ageInfo.slabs.unknown.girls, ageInfo.slabs.unknown.total],
+    ['કુલ વિદ્યાર્થીઓ', attendingStudents.filter((s) => s.gender !== 'F').length, attendingStudents.filter((s) => s.gender === 'F').length, attendingStudents.length],
+    ['સાથે જનાર સ્ટાફ / પુખ્ત', '', '', staffCnt],
+    [''],
+    ['ચોક્કસ ઉંમર (વર્ષ)', 'કુમાર', 'કન્યા', 'કુલ'],
+    ...ageInfo.byExactAge.map((r) => [`${r.age} વર્ષ`, r.boys, r.girls, r.total])
+  ];
+
+  const listRows = [
+    ['ક્રમ', 'વિદ્યાર્થીનું નામ', 'કુમાર/કન્યા', 'ધોરણ', 'જી.આર. નંબર', 'જન્મ તારીખ', 'પ્રવાસ તારીખે ઉંમર (વર્ષ)'],
+    ...ageInfo.enriched.map((item, idx) => [
+      idx + 1,
+      item.student.name || '',
+      item.student.gender === 'F' ? 'કન્યા' : 'કુમાર',
+      `${item.student.std || ''}${item.student.div ? `-${item.student.div}` : ''}`,
+      item.student.rollOrGr || '',
+      item.student.dob ? formatDateIN(item.student.dob) : '',
+      item.age !== null ? item.age : ''
+    ])
+  ];
+
+  const safeTitle = String(trip.title || 'ShalaPravas').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 26) || 'ShalaPravas';
+  if (window.XLSX) {
+    const wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(summaryRows), 'AgeSummary');
+    window.XLSX.utils.book_append_sheet(wb, window.XLSX.utils.aoa_to_sheet(listRows), 'TicketList');
+    window.XLSX.writeFile(wb, `${safeTitle}_TicketAgeList.xlsx`);
+    showToast(t('savedOk'), 'success');
+    return;
+  }
+
+  const csv = '\uFEFF' + listRows.map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${safeTitle}_TicketAgeList.csv`);
+  showToast(t('savedOk'), 'success');
 }

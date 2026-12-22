@@ -418,3 +418,125 @@ export function confirmDialog({ title, message, confirmLabel, cancelLabel, dange
     });
   });
 }
+
+export const GUJARAT_DISTRICTS = [
+  'અમદાવાદ', 'અમરેલી', 'આણંદ', 'અરવલ્લી', 'બનાસકાંઠા', 'વાવ-થરાદ',
+  'ભરૂચ', 'ભાવનગર', 'બોટાદ', 'છોટાઉદેપુર', 'દાહોદ', 'ડાંગ',
+  'દેવભૂમિ દ્વારકા', 'ગાંધીનગર', 'ગીર સોમનાથ', 'જામનગર', 'જૂનાગઢ',
+  'કચ્છ', 'ખેડા', 'મહીસાગર', 'મહેસાણા', 'મોરબી', 'નર્મદા', 'નવસારી',
+  'પંચમહાલ', 'પાટણ', 'પોરબંદર', 'રાજકોટ', 'સાબરકાંઠા', 'સુરત',
+  'સુરેન્દ્રનગર', 'તાપી', 'વડોદરા', 'વલસાડ'
+];
+
+export const SCHOOL_TYPES = [
+  'સરકારી માધ્યમિક શાળા',
+  'સરકારી ઉચ્ચતર માધ્યમિક શાળા',
+  'સરકારી પ્રાથમિક શાળા',
+  'ગ્રાન્ટેડ માધ્યમિક / ઉ.મા. શાળા',
+  'ગ્રાન્ટેડ પ્રાથમિક શાળા',
+  'નોન-ગ્રાન્ટેડ (ખાનગી) શાળા'
+];
+
+export function calculateAgeYears(dobIso, refIso = null) {
+  if (!dobIso) return null;
+  const parts = String(dobIso).split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+  const [by, bm, bd] = parts;
+
+  let ry, rm, rd;
+  if (refIso && /^\d{4}-\d{2}-\d{2}$/.test(String(refIso))) {
+    [ry, rm, rd] = String(refIso).split('-').map(Number);
+  } else {
+    const now = new Date();
+    ry = now.getFullYear();
+    rm = now.getMonth() + 1;
+    rd = now.getDate();
+  }
+
+  let age = ry - by;
+  if (rm < bm || (rm === bm && rd < bd)) age -= 1;
+  return age >= 0 && age <= 100 ? age : null;
+}
+
+export function calculateTripDays(startIso, endIso) {
+  if (!startIso) return 1;
+  const s = new Date(`${startIso}T00:00:00`);
+  const e = endIso ? new Date(`${endIso}T00:00:00`) : s;
+  if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime())) return 1;
+  const diff = Math.round((e.getTime() - s.getTime()) / (1000 * 60 * 60 * 24));
+  return Math.max(1, diff + 1);
+}
+
+export function getTripSubmissionCheck(startIso, tourScope = 'state') {
+  const reqDays = tourScope === 'out-of-state' ? 25 : 15;
+  if (!startIso) {
+    return { reqDays, daysUntil: null, tooSoon: false, afterFeb: false };
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(`${startIso}T00:00:00`);
+  if (Number.isNaN(start.getTime())) {
+    return { reqDays, daysUntil: null, tooSoon: false, afterFeb: false };
+  }
+  const daysUntil = Math.round((start.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const startMonth = start.getMonth() + 1;
+  const afterFeb = startMonth >= 3 && startMonth <= 5;
+  const tooSoon = daysUntil >= 0 && daysUntil < reqDays;
+  return { reqDays, daysUntil, tooSoon, afterFeb };
+}
+
+export function summarizeAgeBrackets(students = [], refIso = null) {
+  const exactMap = new Map();
+  const slabs = {
+    below5:   { boys: 0, girls: 0, total: 0 },
+    age5to12: { boys: 0, girls: 0, total: 0 },
+    age13to15:{ boys: 0, girls: 0, total: 0 },
+    above15:  { boys: 0, girls: 0, total: 0 },
+    unknown:  { boys: 0, girls: 0, total: 0 }
+  };
+  const missingDobStudents = [];
+  const enriched = [];
+
+  for (const st of students) {
+    const age = calculateAgeYears(st.dob, refIso);
+    const isGirl = st.gender === 'F';
+    enriched.push({ student: st, age });
+
+    if (age === null) {
+      missingDobStudents.push(st);
+      if (isGirl) slabs.unknown.girls++;
+      else slabs.unknown.boys++;
+      slabs.unknown.total++;
+      continue;
+    }
+
+    if (!exactMap.has(age)) exactMap.set(age, { age, boys: 0, girls: 0, total: 0 });
+    const row = exactMap.get(age);
+    if (isGirl) row.girls++;
+    else row.boys++;
+    row.total++;
+
+    const bucket = age < 5
+      ? slabs.below5
+      : age <= 12
+        ? slabs.age5to12
+        : age <= 15
+          ? slabs.age13to15
+          : slabs.above15;
+    if (isGirl) bucket.girls++;
+    else bucket.boys++;
+    bucket.total++;
+  }
+
+  const byExactAge = Array.from(exactMap.values()).sort((a, b) => a.age - b.age);
+  enriched.sort((a, b) => {
+    const aVal = a.age === null ? 999 : a.age;
+    const bVal = b.age === null ? 999 : b.age;
+    if (aVal !== bVal) return aVal - bVal;
+    const gCmp = (a.student.gender === 'F' ? 1 : 0) - (b.student.gender === 'F' ? 1 : 0);
+    if (gCmp !== 0) return gCmp;
+    return String(a.student.name || '').localeCompare(String(b.student.name || ''), 'gu');
+  });
+
+  return { byExactAge, slabs, missingDobStudents, enriched };
+}

@@ -15,6 +15,8 @@ import { state, loadInitialState, refreshMasterLists, setSettingsSubTab, emit } 
 import { cloudState, syncNow, pushAllLocalToCloud, logoutSchool, changeSchoolPassword } from './cloud.js';
 import { t } from './i18n.js';
 import {
+  GUJARAT_DISTRICTS,
+  SCHOOL_TYPES,
   escapeHtml,
   uid,
   cleanMobile,
@@ -102,6 +104,14 @@ function renderSchoolTab(panel) {
           </div>
 
           <div class="form-group">
+            <label class="form-label" for="sp-type">${escapeHtml(t('schoolTypeLabel'))}</label>
+            <input id="sp-type" class="input" list="school-type-list" type="text" value="${escapeHtml(sp.schoolType || 'સરકારી માધ્યમિક શાળા')}" placeholder="${escapeHtml(t('schoolTypePh'))}" />
+            <datalist id="school-type-list">
+              ${SCHOOL_TYPES.map((st) => `<option value="${escapeHtml(st)}"></option>`).join('')}
+            </datalist>
+          </div>
+
+          <div class="form-group full">
             <label class="form-label" for="sp-principal">${escapeHtml(t('principalName'))}</label>
             <input id="sp-principal" class="input" type="text" value="${escapeHtml(sp.principalName)}" />
           </div>
@@ -118,7 +128,10 @@ function renderSchoolTab(panel) {
 
           <div class="form-group">
             <label class="form-label" for="sp-district">${escapeHtml(t('schoolDistrict'))}</label>
-            <input id="sp-district" class="input" type="text" value="${escapeHtml(sp.district)}" />
+            <input id="sp-district" class="input" list="guj-districts-list" type="text" value="${escapeHtml(sp.district)}" />
+            <datalist id="guj-districts-list">
+              ${GUJARAT_DISTRICTS.map((d) => `<option value="${escapeHtml(d)}"></option>`).join('')}
+            </datalist>
           </div>
 
           <div class="form-group">
@@ -185,6 +198,7 @@ function renderSchoolTab(panel) {
   const readFormDraft = () => ({
     name: panel.querySelector('#sp-name').value.trim(),
     dise: panel.querySelector('#sp-dise').value.replace(/\D/g, '').slice(0, 11),
+    schoolType: panel.querySelector('#sp-type').value.trim() || 'સરકારી માધ્યમિક શાળા',
     principalName: panel.querySelector('#sp-principal').value.trim(),
     address: panel.querySelector('#sp-address').value.trim(),
     taluka: panel.querySelector('#sp-taluka').value.trim(),
@@ -506,12 +520,21 @@ function renderVehiclesTab(panel) {
                     <span>${escapeHtml(v.label)}</span>
                     <span class="badge badge-primary">${escapeHtml(v.regNo)}</span>
                     <span class="badge badge-neutral">${Number(v.capacity) || 0} Seats</span>
+                    <span class="badge badge-neutral">${escapeHtml(
+                      v.transportMode === 'govt-bus' ? t('modeGovtBus') :
+                      v.transportMode === 'rail' ? t('modeRail') :
+                      v.transportMode === 'air' ? t('modeAir') :
+                      v.transportMode === 'water' ? t('modeWater') : t('modePrivateBus')
+                    )}</span>
+                    <span class="badge ${v.hasGps !== false ? 'badge-success' : 'badge-warning'}">${escapeHtml(v.hasGps !== false ? t('gpsBadgeOk') : t('gpsBadgeNo'))}</span>
+                    <span class="badge ${v.hasFireSafety !== false ? 'badge-success' : 'badge-danger'}">${escapeHtml(v.hasFireSafety !== false ? t('fireBadgeOk') : t('fireBadgeNo'))}</span>
                     ${overallBadge}
                   </div>
                   <div class="list-card-meta">
                     ${v.operatorName ? `<span>${escapeHtml(v.operatorName)}</span>` : ''}
                     <span>${escapeHtml(presetLabel)}</span>
-                    ${v.driverName ? `<span>Driver: ${escapeHtml(v.driverName)}${v.driverMobile ? ` (${escapeHtml(v.driverMobile)})` : ''}</span>` : ''}
+                    ${v.driverName ? `<span>Driver: ${escapeHtml(v.driverName)}${v.driverMobile ? ` (${escapeHtml(v.driverMobile)})` : ''}${v.driverBadgeNo ? ` · Badge: ${escapeHtml(v.driverBadgeNo)}` : ''}</span>` : ''}
+                    ${v.helperName ? `<span>Helper: ${escapeHtml(v.helperName)}${v.helperMobile ? ` (${escapeHtml(v.helperMobile)})` : ''}</span>` : ''}
                   </div>
                   <div class="doc-pill-row">
                     ${renderDocPill(t('docRC'), v.docs?.rcExpiry)}
@@ -570,9 +593,15 @@ export function openVehicleModal(existing = null) {
     layoutPreset: 'bus-2x3-52',
     customLayout: { leftCols: 2, rightCols: 2, rows: 8, rearBench: true },
     capacity: 52,
+    transportMode: 'private-bus',
     driverName: '',
     driverMobile: '',
     driverLicenceNo: '',
+    driverBadgeNo: '',
+    helperName: '',
+    helperMobile: '',
+    hasGps: true,
+    hasFireSafety: true,
     docs: { rcExpiry: '', insExpiry: '', fitnessExpiry: '', permitExpiry: '', pucExpiry: '' }
   };
 
@@ -590,9 +619,19 @@ export function openVehicleModal(existing = null) {
           <label class="form-label" for="vm-reg">${escapeHtml(t('regNo'))} <span class="req">*</span></label>
           <input id="vm-reg" class="input" type="text" style="text-transform:uppercase;" value="${escapeHtml(v.regNo)}" placeholder="${escapeHtml(t('regNoPh'))}" required />
         </div>
-        <div class="form-group full">
+        <div class="form-group">
           <label class="form-label" for="vm-operator">${escapeHtml(t('operatorName'))}</label>
           <input id="vm-operator" class="input" type="text" value="${escapeHtml(v.operatorName)}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vm-mode">${escapeHtml(t('vehTransportModeLabel'))}</label>
+          <select id="vm-mode" class="select">
+            <option value="private-bus" ${(v.transportMode || 'private-bus') === 'private-bus' ? 'selected' : ''}>${escapeHtml(t('modePrivateBus'))}</option>
+            <option value="govt-bus" ${v.transportMode === 'govt-bus' ? 'selected' : ''}>${escapeHtml(t('modeGovtBus'))}</option>
+            <option value="rail" ${v.transportMode === 'rail' ? 'selected' : ''}>${escapeHtml(t('modeRail'))}</option>
+            <option value="air" ${v.transportMode === 'air' ? 'selected' : ''}>${escapeHtml(t('modeAir'))}</option>
+            <option value="water" ${v.transportMode === 'water' ? 'selected' : ''}>${escapeHtml(t('modeWater'))}</option>
+          </select>
         </div>
         <div class="form-group">
           <label class="form-label" for="vm-preset">${escapeHtml(t('layoutPreset'))}</label>
@@ -640,9 +679,33 @@ export function openVehicleModal(existing = null) {
           <label class="form-label" for="vm-dmobile">${escapeHtml(t('driverMobile'))}</label>
           <input id="vm-dmobile" class="input" type="tel" inputmode="numeric" maxlength="10" value="${escapeHtml(v.driverMobile)}" />
         </div>
-        <div class="form-group full">
+        <div class="form-group">
           <label class="form-label" for="vm-dlic">${escapeHtml(t('driverLicence'))}</label>
-          <input id="vm-dlic" class="input" type="text" style="text-transform:uppercase;" value="${escapeHtml(v.driverLicenceNo)}" />
+          <input id="vm-dlic" class="input" type="text" style="text-transform:uppercase;" value="${escapeHtml(v.driverLicenceNo || '')}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vm-dbadge">${escapeHtml(t('driverBadgeLabel'))}</label>
+          <input id="vm-dbadge" class="input" type="text" style="text-transform:uppercase;" value="${escapeHtml(v.driverBadgeNo || '')}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vm-hname">${escapeHtml(t('helperNameLabel'))}</label>
+          <input id="vm-hname" class="input" type="text" value="${escapeHtml(v.helperName || '')}" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="vm-hmobile">${escapeHtml(t('helperMobileLabel'))}</label>
+          <input id="vm-hmobile" class="input" type="tel" inputmode="numeric" maxlength="10" value="${escapeHtml(v.helperMobile || '')}" />
+        </div>
+        <div class="form-group full">
+          <label class="switch-row">
+            <span class="form-label">${escapeHtml(t('vehHasGpsLabel'))}</span>
+            <input type="checkbox" id="vm-gps" ${v.hasGps !== false ? 'checked' : ''} />
+          </label>
+        </div>
+        <div class="form-group full">
+          <label class="switch-row">
+            <span class="form-label">${escapeHtml(t('vehHasFireLabel'))}</span>
+            <input type="checkbox" id="vm-fire" ${v.hasFireSafety !== false ? 'checked' : ''} />
+          </label>
         </div>
 
         <div class="form-group full" style="margin-top:4px;">
@@ -704,12 +767,13 @@ export function openVehicleModal(existing = null) {
         const label = host.querySelector('#vm-label').value.trim();
         const regNo = host.querySelector('#vm-reg').value.trim().toUpperCase();
         const driverMobile = cleanMobile(host.querySelector('#vm-dmobile').value);
+        const helperMobile = cleanMobile(host.querySelector('#vm-hmobile').value);
 
         if (!label || !regNo) {
           showToast(t('reqFieldsError'), 'warning');
           return;
         }
-        if (driverMobile && !isValidMobile(driverMobile)) {
+        if ((driverMobile && !isValidMobile(driverMobile)) || (helperMobile && !isValidMobile(helperMobile))) {
           showToast(t('mobileError'), 'warning');
           return;
         }
@@ -719,6 +783,7 @@ export function openVehicleModal(existing = null) {
           id: v.id,
           label,
           operatorName: host.querySelector('#vm-operator').value.trim(),
+          transportMode: host.querySelector('#vm-mode').value || 'private-bus',
           regNo,
           layoutPreset,
           customLayout: {
@@ -731,6 +796,11 @@ export function openVehicleModal(existing = null) {
           driverName: host.querySelector('#vm-dname').value.trim(),
           driverMobile,
           driverLicenceNo: host.querySelector('#vm-dlic').value.trim().toUpperCase(),
+          driverBadgeNo: host.querySelector('#vm-dbadge').value.trim().toUpperCase(),
+          helperName: host.querySelector('#vm-hname').value.trim(),
+          helperMobile,
+          hasGps: host.querySelector('#vm-gps').checked,
+          hasFireSafety: host.querySelector('#vm-fire').checked,
           docs: {
             rcExpiry: host.querySelector('#vm-rc').value,
             insExpiry: host.querySelector('#vm-ins').value,

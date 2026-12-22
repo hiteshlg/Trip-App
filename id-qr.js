@@ -35,6 +35,7 @@ const PRESET_CHECKPOINTS = [
 
 // Transient UI state
 const uiQr = {
+  idCategory: 'students', // 'students' | 'staff'
   idBusFilter: '',
   idLayoutOverride: '',     // '' uses meta.idCardMode
   hideParentOverride: null, // null uses !meta.showParentPhoneOnId
@@ -235,7 +236,7 @@ function getEmergencyNumbersForBus(trip, busId) {
   const duties = trip.duties || [];
 
   const busDuty = busId ? duties.find((d) => d.busId === busId) : null;
-  const leadDuty = duties.find((d) => String(d.role || '').includes('મુખ્ય')) || duties[0];
+  const leadDuty = duties.find((d) => String(d.role || '').includes('કન્વીનર') || String(d.role || '').includes('મુખ્ય')) || duties[0];
 
   const list = [];
   const pushUnique = (label, name, mobile) => {
@@ -356,16 +357,359 @@ function buildIdCardBackHtml(trip, student, participant, bus, hideParentPhone) {
   `;
 }
 
+
+function buildStaffDriverPeopleList(trip, assignedBuses) {
+  const tchMap = new Map(state.teachers.map((x) => [x.id, x]));
+  const busMap = new Map(state.vehicles.map((v) => [v.id, v]));
+  const people = [];
+  const seenTeachers = new Set();
+
+  for (const d of (trip.duties || [])) {
+    if (!d.teacherId || seenTeachers.has(d.teacherId)) continue;
+    const tr = tchMap.get(d.teacherId);
+    if (!tr) continue;
+    seenTeachers.add(d.teacherId);
+    const bus = d.busId ? busMap.get(d.busId) : null;
+    people.push({
+      kind: 'staff',
+      accent: '#1E3A5F',
+      softBg: '#E9EFF7',
+      roleLabel: d.role || tr.designation || 'શિક્ષક',
+      name: tr.name,
+      subLine: tr.designation || 'શૈક્ષણિક સ્ટાફ',
+      mobile: tr.mobile || '',
+      busReg: bus ? bus.regNo : 'બધી બસ',
+      busLabel: bus ? bus.label : 'પ્રવાસ સ્ટાફ',
+      extraInfo: ''
+    });
+  }
+
+  for (const b of assignedBuses) {
+    if (b.driverName) {
+      people.push({
+        kind: 'driver',
+        accent: '#0F766E',
+        softBg: '#E6F4F1',
+        roleLabel: 'બસ ડ્રાઇવર',
+        name: b.driverName,
+        subLine: b.operatorName || b.label || 'વાહન ચાલક',
+        mobile: b.driverMobile || '',
+        busReg: b.regNo || '—',
+        busLabel: b.label || '',
+        extraInfo: [
+          b.driverLicenceNo ? `DL: ${b.driverLicenceNo}` : '',
+          b.driverBadgeNo ? `Badge: ${b.driverBadgeNo}` : ''
+        ].filter(Boolean).join(' | ')
+      });
+    }
+    if (b.helperName) {
+      people.push({
+        kind: 'helper',
+        accent: '#B45309',
+        softBg: '#FEF4E2',
+        roleLabel: 'બસ સહાયક / કંડક્ટર',
+        name: b.helperName,
+        subLine: b.operatorName || b.label || 'વાહન સહાયક',
+        mobile: b.helperMobile || '',
+        busReg: b.regNo || '—',
+        busLabel: b.label || '',
+        extraInfo: ''
+      });
+    }
+  }
+
+  return people;
+}
+
+function buildStaffIdFrontHtml(trip, person) {
+  const sp = state.meta?.schoolProfile || {};
+  const schoolName = sp.name || 'શાળા પ્રવાસ';
+  return `
+    <div class="id-card-face id-front" style="border-color:${person.accent};">
+      <div class="id-top-bar" style="background-color:${person.accent};">
+        ${sp.logoDataUrl ? `<img src="${sp.logoDataUrl}" class="id-top-logo" alt="" />` : ''}
+        <div class="id-top-text">
+          <div class="id-school-name">${escapeHtml(schoolName)}</div>
+          <div class="id-trip-meta">${escapeHtml(trip.title || '')} · ${escapeHtml(formatDateIN(trip.startDate))}</div>
+        </div>
+      </div>
+
+      <div class="id-front-body" style="padding:10px 12px;">
+        <div class="id-photo-col" style="width:70px;">
+          <div class="id-stu-photo-blank" style="border-color:${person.accent}; background:${person.softBg}; color:${person.accent}; font-weight:700;">
+            ${person.kind === 'driver' ? '☸️<br />ડ્રાઇવર' : person.kind === 'helper' ? '🚌<br />સહાયક' : '👩‍🏫<br />સ્ટાફ'}
+          </div>
+        </div>
+
+        <div class="id-info-col" style="gap:5px;">
+          <div style="display:inline-flex; align-items:center; justify-content:center; width:fit-content; background:${person.softBg}; color:${person.accent}; border:1px solid ${person.accent}; border-radius:99px; font-size:9.5px; font-weight:700; padding:1px 8px 4px; line-height:1.15;">
+            ${escapeHtml(person.roleLabel)}
+          </div>
+          <div class="id-stu-name" style="font-size:14px;">${escapeHtml(person.name)}</div>
+          <div class="id-stu-sub">${escapeHtml(person.subLine)}</div>
+          ${person.mobile ? `<div style="font-size:11px; font-weight:700; color:#1E3A5F;">📞 ${escapeHtml(person.mobile)}</div>` : ''}
+          ${person.extraInfo ? `<div style="font-size:9.2px; color:#475569;">${escapeHtml(person.extraInfo)}</div>` : ''}
+        </div>
+      </div>
+
+      <div class="id-bottom-strip">
+        <span>🚌 ${escapeHtml(person.busReg)}</span>
+        <span>${escapeHtml(person.busLabel)}</span>
+      </div>
+    </div>
+  `;
+}
+
+function buildStaffIdBackHtml(trip, person) {
+  const sp = state.meta?.schoolProfile || {};
+  return `
+    <div class="id-card-face id-back" style="border-color:${person.accent};">
+      <div class="id-back-alert-hdr" style="background-color:${person.accent};">શૈક્ષણિક પ્રવાસ સત્તાવાર ઓળખપત્ર (GR ૨૪/૧૦/૨૦૨૪)</div>
+      <div class="id-back-body">
+        <div class="id-lost-note">
+          આ કાર્ડધારક <strong>${escapeHtml(sp.name || 'શાળા')}</strong> દ્વારા આયોજિત શૈક્ષણિક પ્રવાસ <strong>"${escapeHtml(trip.title || '')}"</strong> (તા. ${escapeHtml(formatDateIN(trip.startDate))}) ના અધિકૃત <strong>${escapeHtml(person.roleLabel)}</strong> છે.
+        </div>
+
+        <div class="id-contact-box">
+          <div class="id-contact-line">
+            <span>શાળા / આચાર્યશ્રી</span>
+            <strong>📞 ${escapeHtml(sp.phone || '—')}</strong>
+          </div>
+          <div class="id-contact-line">
+            <span>DISE કોડ</span>
+            <strong>${escapeHtml(sp.dise || '—')}</strong>
+          </div>
+          <div class="id-contact-line">
+            <span>વાહન નંબર</span>
+            <strong>${escapeHtml(person.busReg)}</strong>
+          </div>
+        </div>
+      </div>
+      <div class="id-bottom-strip">
+        <span>કટોકટી: ૧૧૨ / ૧૦૮</span>
+        <span>આચાર્યશ્રીની સહી અને સિક્કો</span>
+      </div>
+    </div>
+  `;
+}
+
+async function exportStaffIdCardsPdf(trip, people, layoutMode, panel) {
+  if (!window.html2canvas || !window.PDFLib?.PDFDocument) {
+    showToast(t('pdfLibMissingErr'), 'warning', 4500);
+    return;
+  }
+  if (uiQr.buildingPdf || people.length === 0) return;
+  uiQr.buildingPdf = true;
+
+  const progBox = panel.querySelector('#id-pdf-progress');
+  const progLabel = panel.querySelector('#id-prog-label');
+  const progPct = panel.querySelector('#id-prog-pct');
+  const progBar = panel.querySelector('#id-prog-bar');
+  const setProg = (txt, pct) => {
+    progBox?.classList.remove('hidden');
+    if (progLabel) progLabel.textContent = txt;
+    if (progPct) progPct.textContent = `${pct}%`;
+    if (progBar) progBar.style.width = `${pct}%`;
+  };
+
+  try {
+    setProg(t('generatingPdfMsg'), 5);
+    if (document.fonts && document.fonts.ready) await document.fonts.ready;
+
+    const credit = APP_CREDIT;
+    const cardData = people.map((p) => ({
+      front: buildStaffIdFrontHtml(trip, p),
+      back: buildStaffIdBackHtml(trip, p)
+    }));
+
+    const a4Pages = [];
+    if (layoutMode === 'duplex-8') {
+      for (let start = 0; start < cardData.length; start += 8) {
+        const chunk = cardData.slice(start, start + 8);
+        const frontSlots = Array.from({ length: 8 }, (_, i) => chunk[i]?.front || '<div class="id-card-empty-slot"></div>');
+        const backSlots = [];
+        for (let r = 0; r < 4; r++) {
+          backSlots.push(chunk[r * 2 + 1]?.back || '<div class="id-card-empty-slot"></div>');
+          backSlots.push(chunk[r * 2]?.back || '<div class="id-card-empty-slot"></div>');
+        }
+        a4Pages.push(`
+          <div class="a4-page" style="padding:22px 24px;">
+            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
+              <span>🪪 સ્ટાફ, ડ્રાઇવર અને સહાયક ઓળખપત્ર — આગળનો ભાગ (Front)</span>
+              <span>${escapeHtml(trip.title || '')}</span>
+            </div>
+            <div class="id-duplex-grid">${frontSlots.join('')}</div>
+            <div class="pdf-footer"><span>${escapeHtml(credit)}</span><span>Front Sheet</span></div>
+          </div>
+        `);
+        a4Pages.push(`
+          <div class="a4-page" style="padding:22px 24px;">
+            <div style="font-size:11.5px; font-weight:700; color:#0F766E; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
+              <span>🪪 સ્ટાફ, ડ્રાઇવર અને સહાયક ઓળખપત્ર — પાછળનો ભાગ (Back)</span>
+              <span>${escapeHtml(trip.title || '')}</span>
+            </div>
+            <div class="id-duplex-grid">${backSlots.join('')}</div>
+            <div class="pdf-footer"><span>${escapeHtml(credit)}</span><span>Back Sheet</span></div>
+          </div>
+        `);
+      }
+    } else {
+      for (let start = 0; start < cardData.length; start += 4) {
+        const chunk = cardData.slice(start, start + 4);
+        a4Pages.push(`
+          <div class="a4-page" style="padding:20px 22px;">
+            <div style="font-size:11.5px; font-weight:700; color:#1E3A5F; display:flex; align-items:center; justify-content:space-between; line-height:1.2; margin-bottom:8px;">
+              <span>🪪 સ્ટાફ, ડ્રાઇવર અને સહાયક ઓળખપત્ર (ફોલ્ડ-એન્ડ-લેમિનેટ — 4-up)</span>
+              <span>${escapeHtml(trip.title || '')}</span>
+            </div>
+            <div class="id-fold-sheet">
+              ${chunk.map((item) => `
+                <div class="id-fold-pair">
+                  ${item.front}
+                  <div class="id-fold-divider"><span>✂</span></div>
+                  ${item.back}
+                </div>
+              `).join('')}
+            </div>
+            <div class="pdf-footer"><span>${escapeHtml(credit)}</span><span>પૃષ્ઠ ${toGuDigits(a4Pages.length + 1)}</span></div>
+          </div>
+        `);
+      }
+    }
+
+    const pdfDoc = await window.PDFLib.PDFDocument.create();
+    const scale = window.innerWidth <= 768 ? 2 : 2.3;
+    const stage = document.getElementById('pdf-stage');
+    stage.style.width = '794px';
+
+    for (let i = 0; i < a4Pages.length; i++) {
+      setProg(`${t('pdfProgressBuild')} ${i + 1} / ${a4Pages.length}`, Math.round(((i + 1) / a4Pages.length) * 92) + 5);
+      stage.innerHTML = a4Pages[i];
+      stage.style.opacity = '1';
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+
+      const canvas = await window.html2canvas(stage.firstElementChild, {
+        scale,
+        useCORS: true,
+        backgroundColor: '#FFFFFF',
+        logging: false,
+        width: 794,
+        height: 1123
+      });
+      const res = await fetch(canvas.toDataURL('image/jpeg', 0.92));
+      const jpgBytes = new Uint8Array(await res.arrayBuffer());
+      const jpgImg = await pdfDoc.embedJpg(jpgBytes);
+      const pg = pdfDoc.addPage([595.28, 841.89]);
+      pg.drawImage(jpgImg, { x: 0, y: 0, width: 595.28, height: 841.89 });
+    }
+
+    const outBytes = await pdfDoc.save();
+    const safeTitle = String(trip.title || 'ShalaPravas').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 26) || 'ShalaPravas';
+    downloadBlob(new Blob([outBytes], { type: 'application/pdf' }), `${safeTitle}_StaffDriver_IDs.pdf`);
+    showToast(`${t('pdfReadyMsg')} (${toGuDigits(a4Pages.length)} પાનાં)`, 'success');
+  } catch (err) {
+    console.error('Staff ID Cards PDF error:', err);
+    showToast('Staff ID Cards PDF failed.', 'danger');
+  } finally {
+    const stage = document.getElementById('pdf-stage');
+    stage.innerHTML = '';
+    stage.style.opacity = '0';
+    uiQr.buildingPdf = false;
+    setTimeout(() => progBox?.classList.add('hidden'), 1500);
+  }
+}
+
 function renderIdCardsSubTab(panel, trip) {
   const pMap = new Map(state.tripParticipants.map((p) => [p.studentId, p]));
   const busMap = new Map(state.vehicles.map((v) => [v.id, v]));
   const assignedBuses = state.vehicles.filter((v) => (trip.busIds || []).includes(v.id));
   const allAttending = state.students.filter((s) => pMap.get(s.id)?.attending);
+  const staffPeople = buildStaffDriverPeopleList(trip, assignedBuses);
 
   const layoutMode = uiQr.idLayoutOverride || state.meta?.idCardMode || 'fold-4';
   const hideParent = uiQr.hideParentOverride !== null
     ? uiQr.hideParentOverride
     : !state.meta?.showParentPhoneOnId;
+
+  if (uiQr.idCategory === 'staff') {
+    const sampleP = staffPeople[0] || null;
+    const staffPreview = sampleP ? `
+      <div class="id-fold-pair" style="max-width:730px; margin:0 auto;">
+        ${buildStaffIdFrontHtml(trip, sampleP)}
+        <div class="id-fold-divider"><span>✂</span></div>
+        ${buildStaffIdBackHtml(trip, sampleP)}
+      </div>
+    ` : '';
+
+    panel.innerHTML = `
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">🪪 ${escapeHtml(t('idCardsTitle'))}</h2>
+            <p class="card-subtitle">${escapeHtml(t('idCardsSub'))}</p>
+          </div>
+          <span class="badge badge-primary">${staffPeople.length} IDs</span>
+        </div>
+
+        <div class="preset-switch-row" style="margin-bottom:14px;">
+          <button type="button" class="preset-card-btn" data-idcat="students">🎒 ${escapeHtml(t('idCatStudents'))} (${allAttending.length})</button>
+          <button type="button" class="preset-card-btn active" data-idcat="staff">👩‍🏫 ${escapeHtml(t('idCatStaffDriver'))} (${staffPeople.length})</button>
+        </div>
+
+        ${staffPeople.length === 0 ? `
+          <div class="empty-state">
+            <p class="empty-state-desc" style="margin:0;">${escapeHtml(t('noStaffForIdDesc'))}</p>
+          </div>
+        ` : `
+          <div class="form-grid" style="margin-bottom:14px;">
+            <div class="form-group full">
+              <label class="form-label" for="id-layout-sel-s">${escapeHtml(t('idLayoutSelectLabel'))}</label>
+              <select id="id-layout-sel-s" class="select">
+                <option value="fold-4" ${layoutMode !== 'duplex-8' ? 'selected' : ''}>${escapeHtml(t('idModeFold'))}</option>
+                <option value="duplex-8" ${layoutMode === 'duplex-8' ? 'selected' : ''}>${escapeHtml(t('idModeDuplex'))}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="btn-row" style="margin-bottom:12px;">
+            ${staffPeople.map((p) => `<span class="badge badge-neutral">${escapeHtml(p.name)} (${escapeHtml(p.roleLabel)})</span>`).join('')}
+          </div>
+
+          <div class="btn-row" style="margin-bottom:16px;">
+            <button type="button" class="btn btn-primary" id="btn-dl-staff-ids">📥 ${escapeHtml(t('downloadStaffIdPdfBtn'))} (${staffPeople.length})</button>
+          </div>
+
+          <div class="hidden" id="id-pdf-progress" style="margin-bottom:14px;">
+            <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:600; color:#1E3A5F; margin-bottom:5px;">
+              <span id="id-prog-label">${escapeHtml(t('generatingPdfMsg'))}</span>
+              <span id="id-prog-pct">0%</span>
+            </div>
+            <div class="meter-track"><div class="meter-fill" id="id-prog-bar" style="width:0%;"></div></div>
+          </div>
+
+          ${staffPreview ? `
+            <div class="card-title" style="font-size:14px; margin-bottom:8px;">${escapeHtml(t('idLivePreviewTitle'))}</div>
+            <div class="table-scroll" style="padding:14px; background:#E2E8F0;">${staffPreview}</div>
+          ` : ''}
+        `}
+      </div>
+    `;
+
+    panel.querySelectorAll('[data-idcat]').forEach((b) => {
+      b.addEventListener('click', () => {
+        uiQr.idCategory = b.dataset.idcat;
+        renderIdCardsSubTab(panel, trip);
+      });
+    });
+    panel.querySelector('#id-layout-sel-s')?.addEventListener('change', (e) => {
+      uiQr.idLayoutOverride = e.target.value;
+      renderIdCardsSubTab(panel, trip);
+    });
+    panel.querySelector('#btn-dl-staff-ids')?.addEventListener('click', () => {
+      exportStaffIdCardsPdf(trip, staffPeople, layoutMode, panel);
+    });
+    return;
+  }
 
   const filtered = allAttending.filter((s) => {
     if (!uiQr.idBusFilter) return true;
@@ -396,6 +740,11 @@ function renderIdCardsSubTab(panel, trip) {
           <p class="card-subtitle">${escapeHtml(t('idCardsSub'))}</p>
         </div>
         <span class="badge badge-primary">${filtered.length} IDs</span>
+      </div>
+
+      <div class="preset-switch-row" style="margin-bottom:14px;">
+        <button type="button" class="preset-card-btn active" data-idcat="students">🎒 ${escapeHtml(t('idCatStudents'))} (${allAttending.length})</button>
+        <button type="button" class="preset-card-btn" data-idcat="staff">👩‍🏫 ${escapeHtml(t('idCatStaffDriver'))} (${staffPeople.length})</button>
       </div>
 
       ${allAttending.length === 0 ? `
@@ -461,6 +810,13 @@ function renderIdCardsSubTab(panel, trip) {
       `}
     </div>
   `;
+
+  panel.querySelectorAll('[data-idcat]').forEach((b) => {
+    b.addEventListener('click', () => {
+      uiQr.idCategory = b.dataset.idcat;
+      renderIdCardsSubTab(panel, trip);
+    });
+  });
 
   if (allAttending.length === 0) return;
 
